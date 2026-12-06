@@ -7,11 +7,11 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <style>
 /* VOICE   occasion: a friends-only pixel arcade, two in-jokes as games
-   IDEA    an arcade shelf with two game cartridges, each in its own game's colours
+   IDEA    an arcade shelf with three game cartridges, each in its own game's colours
    PICTURE each card shows the real pixel scene from its game
    COLOUR  night-purple ground, cream cards, each card framed in its game's ground colour with its accent button
    TYPE    Galmuri14 titles, Galmuri11 body
-   LAYOUT  two cards side by side on laptop, stacked on phone */
+   LAYOUT  three cards in a row on laptop, stacked on phone */
 :root{color-scheme:light;--ground:#2a2233;--ink:#24180f;--paper:#fff8e6;--mute:#6b5c46}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100svh;background:var(--ground);color:var(--ink);font:16px/1.5 Galmuri11,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column}
@@ -19,7 +19,7 @@ header,main,footer{width:100%;max-width:960px;margin:0 auto;padding-left:max(16p
 header{padding-top:32px;color:#fff4dc}
 h1{margin:0;font:clamp(32px,6vw,46px)/1.1 Galmuri14,Galmuri11,sans-serif;font-weight:normal}
 header p{margin:8px 0 0;color:#d6c8e2}
-main{padding-top:20px;padding-bottom:28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+main{padding-top:20px;padding-bottom:28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px}
 .game{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--paper);border:3px solid var(--ink);box-shadow:0 6px 0 #120c18}
 .game:hover{transform:translateY(-3px);box-shadow:0 9px 0 #120c18}
 .game:active{transform:translateY(3px);box-shadow:0 2px 0 #120c18}
@@ -34,15 +34,15 @@ main{padding-top:20px;padding-bottom:28px;display:grid;grid-template-columns:rep
 .go{margin-top:auto;align-self:flex-start;background:var(--c2);color:#fff;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);padding:6px 18px;font-size:17px}
 .b{--c:#4a3b63;--c2:#ef4a2f}
 .s{--c:#4b1d38;--c2:#d94f7b}
+.j{--c:#1d3354;--c2:#2f6fd0}
 footer{padding-bottom:24px;color:#a998b8;font-size:13px}
-@media(max-width:680px){main{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.game:hover,.game:active{transform:none}}
 </style>
 </head>
 <body>
 <header>
   <h1>우리끼리 오락실</h1>
-  <p>친구들로 만든 도트 게임 두 개. 하고 싶은 걸 골라요.</p>
+  <p>친구들로 만든 도트 게임 세 개. 하고 싶은 걸 골라요.</p>
 </header>
 <main>
   <a class="game b" href="beomsu/">
@@ -65,6 +65,16 @@ footer{padding-bottom:24px;color:#a998b8;font-size:13px}
       <span class="go" id="go-s">하러 가기</span>
     </span>
   </a>
+  <a class="game j" href="juyoung/">
+    <span class="shot"><img src="juyoung/cover.png" alt="버스정류장 빙판길에서 미끄러지는 도트 주영"></span>
+    <span class="txt">
+      <span class="tag">빙판 미끄러지기 퍼즐</span>
+      <h2>주영이 학교가기</h2>
+      <p>한 번 밀면 멈출 수 없는 등굣길. 최소 이동으로 학교까지 16판</p>
+      <span class="save" id="sv-j"></span>
+      <span class="go" id="go-j">하러 가기</span>
+    </span>
+  </a>
 </main>
 <footer>진행 상황은 게임마다 이 기기의 브라우저에 따로 저장돼요.</footer>
 <script>
@@ -76,6 +86,9 @@ if(b&&GRADE[b.room]){document.getElementById('sv-b').textContent='지금 '+GRADE
 const s=get('swg-run-v1'),n=Object.keys(get('swg-ends-v1')||{}).length,p=[];
 if(s&&(s.mode==='plan'||s.mode==='date'))p.push(s.day+'일차 진행 중');
 if(n)p.push('엔딩 '+n+'/10');
+const j=get('jyg-v1');
+if(j&&j.best){const MIN=[3,5,6,6,7,8,8,9,9,10,10,11,11,11,12,13];let st=0,n=0;for(const k in j.best){const m=j.best[k],mn=MIN[k];if(mn&&Number.isFinite(m)){n++;st+=m<=mn?3:m<=mn+2?2:1}}
+ if(n){document.getElementById('sv-j').textContent=n+'/16판 · ★ '+st+'/48';document.getElementById('go-j').textContent='이어 하기'}}
 if(p.length){document.getElementById('sv-s').textContent=p.join(' · ');if(s&&s.mode!=='start')document.getElementById('go-s').textContent='이어 하기'}
 }
 </script>
