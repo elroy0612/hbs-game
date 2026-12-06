@@ -79,10 +79,10 @@ footer{padding-bottom:24px;color:#a998b8;font-size:13px}
 <footer>진행 상황은 게임마다 이 기기의 브라우저에 따로 저장돼요.</footer>
 <script>
 {
-const GRADE=['방구석 스트리머','새싹 스트리머','동네 스트리머','파트너 스트리머','대형 스트리머','전설의 스트리머'];
+const GRADE=['방구석 스트리머','새싹 스트리머','동네 스트리머','파트너 스트리머','대형 스트리머','전설의 스트리머','국민 스트리머','월드 스트리머','우주 대스타'];
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 const b=get('hbs-save-v1');
-if(b&&GRADE[b.room]){document.getElementById('sv-b').textContent='지금 '+GRADE[b.room];document.getElementById('go-b').textContent='이어 하기'}
+if(b&&GRADE[b.room]){document.getElementById('sv-b').textContent=(b.season>0?'시즌 '+(b.season+1)+' · ':'지금 ')+GRADE[b.room];document.getElementById('go-b').textContent='이어 하기'}
 const s=get('swg-run-v1'),n=Object.keys(get('swg-ends-v1')||{}).length,p=[];
 if(s&&(s.mode==='plan'||s.mode==='date'))p.push(s.day+'일차 진행 중');
 if(n)p.push('엔딩 '+n+'/10');
