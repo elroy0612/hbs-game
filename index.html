@@ -7,19 +7,21 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <style>
 /* VOICE   occasion: a friends-only pixel arcade, two in-jokes as games
-   IDEA    an arcade shelf with three game cartridges, each in its own game's colours
+   IDEA    an arcade shelf with four game cartridges, each in its own game's colours
    PICTURE each card shows the real pixel scene from its game
    COLOUR  night-purple ground, cream cards, each card framed in its game's ground colour with its accent button
    TYPE    Galmuri14 titles, Galmuri11 body
-   LAYOUT  three cards in a row on laptop, stacked on phone */
+   LAYOUT  four cards in a row on wide laptop, 2×2 on small laptop/tablet, stacked on phone */
 :root{color-scheme:light;--ground:#2a2233;--ink:#24180f;--paper:#fff8e6;--mute:#6b5c46}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100svh;background:var(--ground);color:var(--ink);font:16px/1.5 Galmuri11,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column}
-header,main,footer{width:100%;max-width:960px;margin:0 auto;padding-left:max(16px,3vw);padding-right:max(16px,3vw)}
+header,main,footer{width:100%;max-width:1180px;margin:0 auto;padding-left:max(16px,3vw);padding-right:max(16px,3vw)}
 header{padding-top:32px;color:#fff4dc}
 h1{margin:0;font:clamp(32px,6vw,46px)/1.1 Galmuri14,Galmuri11,sans-serif;font-weight:normal}
 header p{margin:8px 0 0;color:#d6c8e2}
-main{padding-top:20px;padding-bottom:28px;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:22px}
+main{padding-top:20px;padding-bottom:28px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}
+@media(max-width:1100px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){main{grid-template-columns:minmax(0,1fr)}}
 .game{display:flex;flex-direction:column;text-decoration:none;color:var(--ink);background:var(--paper);border:3px solid var(--ink);box-shadow:0 6px 0 #120c18}
 .game:hover{transform:translateY(-3px);box-shadow:0 9px 0 #120c18}
 .game:active{transform:translateY(3px);box-shadow:0 2px 0 #120c18}
@@ -27,7 +29,8 @@ main{padding-top:20px;padding-bottom:28px;display:grid;grid-template-columns:rep
 .shot{background:var(--c);padding:12px;border-bottom:3px solid var(--ink)}
 .shot img{display:block;width:100%;aspect-ratio:16/10;image-rendering:crisp-edges;image-rendering:pixelated;border:3px solid var(--ink)}
 .txt{flex:1;display:flex;flex-direction:column;gap:4px;padding:12px 16px 16px}
-.txt h2{margin:0;font:26px/1.2 Galmuri14,Galmuri11,sans-serif;font-weight:normal}
+.txt h2{margin:0;font:22px/1.2 Galmuri14,Galmuri11,sans-serif;font-weight:normal;white-space:nowrap}
+@media(max-width:1100px){.txt h2{font-size:26px}}
 .tag{font-size:13px;color:var(--c2)}
 .txt p{margin:0;color:var(--mute);font-size:15px}
 .save{font-size:14px;color:var(--ink);min-height:1.5em}
@@ -35,6 +38,7 @@ main{padding-top:20px;padding-bottom:28px;display:grid;grid-template-columns:rep
 .b{--c:#4a3b63;--c2:#ef4a2f}
 .s{--c:#4b1d38;--c2:#d94f7b}
 .j{--c:#1d3354;--c2:#2f6fd0}
+.h{--c:#3b2418;--c2:#2f7d5c}
 footer{padding-bottom:24px;color:#a998b8;font-size:13px}
 @media(prefers-reduced-motion:reduce){.game:hover,.game:active{transform:none}}
 </style>
@@ -42,7 +46,7 @@ footer{padding-bottom:24px;color:#a998b8;font-size:13px}
 <body>
 <header>
   <h1>우리끼리 오락실</h1>
-  <p>친구들로 만든 도트 게임 세 개. 하고 싶은 걸 골라요.</p>
+  <p>친구들로 만든 도트 게임 네 개. 하고 싶은 걸 골라요.</p>
 </header>
 <main>
   <a class="game b" href="beomsu/">
@@ -75,6 +79,16 @@ footer{padding-bottom:24px;color:#a998b8;font-size:13px}
       <span class="go" id="go-j">하러 가기</span>
     </span>
   </a>
+  <a class="game h" href="seolhyun/">
+    <span class="shot"><img src="seolhyun/cover.png" alt="손님이 줄 선 도트 카페에서 일하는 설현"></span>
+    <span class="txt">
+      <span class="tag">타이밍 · 음료 제조</span>
+      <h2>설현이 카페 알바</h2>
+      <p>줄 선 손님 주문대로 샷 뽑고 우유 붓기. 일주일 버티기</p>
+      <span class="save" id="sv-h"></span>
+      <span class="go" id="go-h">하러 가기</span>
+    </span>
+  </a>
 </main>
 <footer>진행 상황은 게임마다 이 기기의 브라우저에 따로 저장돼요.</footer>
 <script>
@@ -89,6 +103,8 @@ if(n)p.push('엔딩 '+n+'/10');
 const j=get('jyg-v1');
 if(j&&j.best){const MIN=[3,5,6,6,7,8,8,9,9,10,10,11,11,11,12,13];let st=0,n=0;for(const k in j.best){const m=j.best[k],mn=MIN[k];if(mn&&Number.isFinite(m)){n++;st+=m<=mn?3:m<=mn+2?2:1}}
  if(n){document.getElementById('sv-j').textContent=n+'/16판 · ★ '+st+'/48';document.getElementById('go-j').textContent='이어 하기'}}
+const hc=get('shc-v1');
+if(hc&&hc.stars){let st=0;for(const k in hc.stars)st+=+hc.stars[k]||0;if(st||hc.unlock){document.getElementById('sv-h').textContent=((hc.unlock|0)+1)+'일차까지 · ★ '+st+'/21';document.getElementById('go-h').textContent='이어 하기'}}
 if(p.length){document.getElementById('sv-s').textContent=p.join(' · ');if(s&&s.mode!=='start')document.getElementById('go-s').textContent='이어 하기'}
 }
 </script>
