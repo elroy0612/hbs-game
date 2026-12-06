@@ -6,21 +6,539 @@
 <title>승원이 여친 만들기</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <style>
-/* Temporary shutdown screen. Touches no saves; the game returns by putting index.html back. */
-:root{color-scheme:dark}
-*{box-sizing:border-box}
-body{margin:0;min-height:100svh;background:#151116;color:#f3ecf6;font:16px/1.5 Galmuri11,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center}
-.tv{width:132px;height:92px;border:4px solid #f3ecf6;position:relative;background:#211b24;box-shadow:0 6px 0 #000}
-.tv::before{content:"";position:absolute;left:50%;top:50%;width:56px;height:4px;margin:-2px 0 0 -28px;background:#5b5262}
-.tv::after{content:"";position:absolute;left:50%;bottom:-16px;width:40px;height:8px;margin-left:-20px;background:#f3ecf6}
-h1{margin:12px 0 0;font:clamp(26px,6vw,40px)/1.2 Galmuri14,Galmuri11,sans-serif;font-weight:normal}
-a{color:#b9aec2;font-size:14px;text-decoration:none;border:2px solid #5b5262;padding:4px 10px}
-a:focus-visible{outline:3px solid #ffcd38;outline-offset:2px}
+/* VOICE   occasion: a teasing friends-only dating sim, warm and silly
+   IDEA    a cherry-pink handheld console running a pixel dating sim, with a stat sheet beside it
+   PICTURE pixel scene of 승원 at each place; hair, glasses and clothes change as stats grow; dates put the girl beside him
+   COLOUR  deep wine ground, cherry-pink housing, cream panels, mint stat bars, pink heart bars, ink outlines
+   TYPE    Galmuri11 pixel Hangul, Galmuri14 for titles
+   LAYOUT  laptop: console sticky left, stats + people + actions right; phone: console, actions, people, stats */
+:root{color-scheme:light;--ground:#4b1d38;--pink:#ff6f9a;--pink2:#d94f7b;--ink:#24151d;--paper:#fff6ee;--mint:#4fcfa5;--sun:#ffcd38;--night:#2a1d2a;--mute:#7a5f68;--sky:#7fd3ff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.5 Galmuri11,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.top{color:#fff1f5;display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;max-width:1240px;margin:0 auto;padding:12px max(16px,3vw) 0}
+.top h1{margin:0;font:28px/1.05 Galmuri14,Galmuri11,sans-serif}
+.back{color:#fff1f5;font-size:14px;text-decoration:none;border:2px solid #fff1f5;padding:2px 8px}
+.chip{border:3px solid var(--ink);background:var(--paper);color:var(--ink);padding:2px 10px;font-size:14px;white-space:nowrap}
+.chip.btn{cursor:pointer;margin-left:auto;min-height:36px}
+.app{max-width:1240px;margin:0 auto;padding:12px max(16px,3vw) 24px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.left{display:flex;flex-direction:column;gap:14px}
+.console{background:var(--pink);border:3px solid var(--ink);border-radius:14px;box-shadow:0 6px 0 #1f0b17;padding:12px}
+.screen{position:relative;border:4px solid var(--night);background:var(--night)}
+.screen canvas{display:block;width:100%;aspect-ratio:16/10;image-rendering:crisp-edges;image-rendering:pixelated}
+.fx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pop{position:absolute;font-size:16px;color:#fff;white-space:nowrap;text-shadow:2px 0 var(--ink),-2px 0 var(--ink),0 2px var(--ink),0 -2px var(--ink);transform:translate(-50%,-50%);animation:up 1s steps(10) forwards}
+.banner{position:absolute;left:50%;top:10%;transform:translateX(-50%);background:var(--paper);border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);padding:4px 14px;text-align:center;white-space:nowrap}
+.banner small{display:block;font-size:13px;color:var(--pink2)}
+.banner b{font:20px/1.2 Galmuri14,Galmuri11,sans-serif;font-weight:normal}
+@keyframes up{to{transform:translate(-50%,-200%);opacity:0}}
+@keyframes fade{to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.pop{animation:fade 1s forwards}}
+.tbox{margin-top:10px;background:var(--paper);border:3px solid var(--ink);padding:8px 12px;min-height:122px}
+.tbox b{display:inline-block;background:var(--ink);color:var(--paper);font-weight:normal;font-size:14px;padding:0 8px;margin-bottom:4px}
+.tbox p{margin:0;white-space:pre-line;font-size:16px}
+.right{display:flex;flex-direction:column;gap:14px}
+.panel{background:var(--paper);border:3px solid var(--ink);box-shadow:0 6px 0 #1f0b17;padding:10px 12px}
+.panel h2{margin:0 0 8px;font:18px/1.2 Galmuri14,Galmuri11,sans-serif;font-weight:normal}
+.srow{display:grid;grid-template-columns:3.2em minmax(0,1fr) 2.4em;gap:8px;align-items:center;font-size:14px;margin-bottom:5px}
+.srow em{font-style:normal;text-align:right}
+.bar{display:block;height:12px;border:2px solid var(--ink);background:#fff}
+.bar b{display:block;height:100%;background:var(--mint)}
+.bar.hp b{background:var(--sun)}
+.bar.heart b{background:var(--pink)}
+.money{font-size:15px;margin-top:6px}
+.look{font-size:13px;color:var(--mute);margin-top:2px}
+.girls{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.g{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center}
+.g img{width:44px;height:36px;image-rendering:pixelated;background:#ffe3ec;border:2px solid var(--ink)}
+.g strong{font-weight:normal;font-size:15px}
+.g strong small{color:var(--mute);margin-left:4px}
+.g small{display:block;font-size:13px;color:var(--mute)}
+.g .bar{margin:2px 0}
+.g.ok small.st{color:var(--pink2)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.act{min-height:54px;border:3px solid var(--ink);background:#fff;box-shadow:0 4px 0 var(--ink);cursor:pointer;padding:4px 8px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;line-height:1.3}
+.act b{font-weight:normal;font-size:16px}
+.act small{font-size:13px;color:var(--mute)}
+.act:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.act:disabled{background:#efe4dc;color:var(--mute);cursor:not-allowed;box-shadow:0 2px 0 var(--ink)}
+.act.date{background:var(--pink);color:#fff;grid-column:1/-1}
+.act.date small{color:#fff}
+.act.choice{grid-column:1/-1;min-height:52px;font-size:16px}
+.act.big{background:var(--pink);color:#fff;grid-column:1/-1;align-items:center}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding-top:8px;border-top:2px dashed #e5d0c6;font-size:13px;color:var(--mute)}
+.foot button,.plain{border:2px solid var(--ink);background:transparent;min-height:40px;padding:2px 12px;cursor:pointer;font-size:14px}
+.sheet{position:fixed;inset:0;background:rgba(30,10,22,.75);display:grid;place-items:center;padding:16px;z-index:10}
+.sheet[hidden]{display:none}
+.sbox{background:var(--paper);border:3px solid var(--ink);box-shadow:0 6px 0 #1f0b17;width:100%;max-width:520px;max-height:100%;overflow-y:auto;padding:16px 18px}
+.sbox h3{margin:0 0 8px;font:22px/1.2 Galmuri14,Galmuri11,sans-serif;font-weight:normal}
+.dexl{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.dexl li{border:2px solid var(--ink);padding:6px 10px;background:#fff}
+.dexl li b{font-weight:normal;display:block}
+.dexl li small{font-size:13px;color:var(--mute)}
+.dexl li.no{background:#efe4dc;color:var(--mute)}
+@media(max-width:820px){
+.app{display:flex;flex-direction:column;align-items:stretch}
+.left,.right{display:contents}
+.acts{order:1}.girlp{order:2}.stat{order:3}
+.top h1{font-size:22px}
+}
 </style>
 </head>
 <body>
-<div class="tv" aria-hidden="true"></div>
-<h1>서버가 종료되었습니다</h1>
-<a href="../">← 게임 목록</a>
+<header class="top">
+  <a class="back" id="back" href="../" hidden>← 게임 목록</a>
+  <h1>승원이 여친 만들기</h1>
+  <span class="chip" id="day">1일차 · 낮</span>
+  <button class="chip btn" id="dex">엔딩 도감 0/10</button>
+</header>
+<main class="app">
+  <div class="left">
+  <section class="console" aria-label="게임 화면">
+    <div class="screen">
+      <canvas id="scene" width="128" height="80"></canvas>
+      <div class="fx" id="fx"></div>
+    </div>
+    <div class="tbox" aria-live="polite"><b id="who">이야기</b><p id="tx"></p></div>
+  </section>
+    <div class="panel stat">
+      <h2>승원 상태</h2>
+      <div id="stats"></div>
+    </div>
+  </div>
+  <section class="right">
+    <div class="panel acts">
+      <h2 id="acth">오늘 낮엔 뭐 하지?</h2>
+      <div class="grid" id="acts"></div>
+      <div class="foot"><span>진행 상황 자동 저장</span><button id="reset">처음부터</button></div>
+    </div>
+    <div class="panel girlp">
+      <h2>인연</h2>
+      <ul class="girls" id="girls"></ul>
+    </div>
+  </section>
+</main>
+<div class="sheet" id="sheet" hidden>
+  <div class="sbox" role="dialog" aria-modal="true" aria-labelledby="dex-t">
+    <h3 id="dex-t">엔딩 도감</h3>
+    <ol class="dexl" id="dexl"></ol>
+    <button class="plain" id="dex-close" type="button">닫기</button>
+  </div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#scene');let cx=cv.getContext('2d');
+const W=128,H=80,FLOOR=62;
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R=(x,y,w,h,c)=>{cx.fillStyle=c;cx.fillRect(x,y,w,h)};
+function spr(rows,pal,x,y){for(let j=0;j<rows.length;j++){const r=rows[j];for(let i=0;i<r.length;i++){const k=r[i];const p=pal[k];if(k!=='.'&&p)R(x+i,y+j,1,1,typeof p==='function'?p(i,j):p)}}}
+function snap(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const o=cx;cx=c.getContext('2d');fn();cx=o;return c.toDataURL()}
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const won=n=>Math.floor(n).toLocaleString('ko-KR')+'원';
+const night=()=>{const h=new Date().getHours();return h<6||h>=19};
+const INK='#24151d',SKIN='#ffd9b8',BLUSH='#ff9fae';
+
+/* ---------- 도트: 얼굴, 머리, 안경, 몸 ---------- */
+const HEAD=[
+"......KKKKKKKK......",
+"....KKSSSSSSSSKK....",
+"...KSSSSSSSSSSSSK...",
+"..KSSSSSSSSSSSSSSK..",
+"..KSSSSSSSSSSSSSSK..",
+"..KSSSSSSSSSSSSSSK..",
+"..KSSSSSSSSSSSSSSK..",
+"..KSSSSSSSSSSSSSSK..",
+"..KSSSSSSSSSSSSSSK..",
+"..KSSKWSSSSSSKWSSK..",
+"..KSSKKSSSSSSKKSSK..",
+"..KSBSSSSSSSSSSBSK..",
+"...KSSSSSMMSSSSSK...",
+"....KKKKKKKKKKKK...."];
+const BOYHAIR=[
+["....................","......HHHHHHHH......","....HHHHHHHHHHHH....","...HHHhhhhhhhhHHH...","...HHHHHHHHHHHHHH...","...HHHHHHHHHHHHHH...","...HHHHHHHHHHHHHH...","...HHHHHHHHHHHHHH...","...HH..........HH..."],
+["....................","......HHHHHHHH......","....HHHHHHHHHHHH....","...HHHHHHhhHHHHHH...","...HHHHHhHHHHHHHH...","...HHHHHHHHHHHHHH...","...HHH.HH.HHH.HHH...","...H............H..."],
+["....................",".....HHHHHHHHHH.....","...HHHHHHHHHHHHHH...","..HHHHhHHHHHhHHHHH..","..HHHhHHHHHhHHHHHH..","..HHHHHHHHHHHHHHHH..","..HHHHHHHHHHHHHHHH..","..HHH.H..H..H.HHHH..","..HH............HH..","..HH............HH.."],
+["....................",".....HHHHHHHHHH.....","...HHHHHHhhHHHHHH...","..HHHHHHhHHHHHHHHH..","..HHHHHHHHHHHHHHHH..","..HHH......HHHHHHH..","..HH.......HHHHHHH..","..HH......HH..HHHH..","...H......HH....HH..","...........H........"]];
+const HAIRN=['바가지 머리','깔끔한 커트','다운펌','쉼표 머리'];
+const GLASSES=["....GGGG....GGGG....","...G....GGGG....G...","...G....G..G....G...","....GGGG....GGGG...."];
+const BODY=[
+".......KSSSSK.......",
+"....KKCCCCCCCCKK....",
+"...KCCCCCCCCCCCCK...",
+"..KCCKCCCCCCCCKCCK..",
+"..KCCKCCCCCCCCKCCK..",
+"..KCCKCCCCCCCCKCCK..",
+"..KSSKCCCCCCCCKSSK..",
+"...KKKCCCCCCCCKKK...",
+".....KPPPPPPPPK.....",
+".....KPPPPPPPPK.....",
+".....KPPPKKPPPK.....",
+".....KPPPKKPPPK.....",
+".....KZZZKKZZZK.....",
+".....KKKKKKKKKK....."];
+const OUT=[
+{name:'체크남방',top:(i,j)=>(i%3===0||j%3===1)?'#6b1f24':'#c8383e',pants:'#3e5c8a',shoes:'#eeeeee'},
+{name:'맨투맨',top:(i,j)=>j===3&&(i===9||i===10)?'#ffffff':'#33476b',pants:'#3e5c8a',shoes:'#eeeeee'},
+{name:'니트 + 셔츠',top:(i,j)=>j<=2&&i>=8&&i<=11?'#ffffff':(i+j)%4===0?'#c9b08a':'#d9c3a0',pants:'#4a4f5e',shoes:'#eeeeee'},
+{name:'코트',top:(i,j)=>i>=8&&i<=11&&j<=6?'#2b2830':(i===7||i===12)&&j<=5?'#8f6238':'#b9844f',pants:'#2b2830',shoes:'#1a1418'}];
+const G_JISU=["....................","......HHHHHHHH......","....HHHHHHHHHHHH....","...HHhHHHHHHHHHHHHH.","...HHHHHHHHHHHHHHHHH","...HHHHHHHHHHHHHH.HH","...HHH.HHHH.HHHH..HH","...HH..........HH.HH","..................HH","...................H"];
+const G_HARIN=["....................","......HHHHHHHH......","....HHHHHHHHHHHH....","...HHHHHHHHHhHHHH...","..HHHHHHHHHHhHHHHH..","..HHHHHHHHHHHHHHHH..","..HHHHHHHHHHHHHHHH..","..HHH..........HHH..","..HHH..........HHH..","..HHH..........HHH..","..HHH..........HHH..","..HHHH........HHHH..","...HH..........HH..."];
+const G_SEOYEON=["....................","......HHHHHHHH......","....HHHHHHHHHHHH....","...HHHHhHHHHHHHHH...","..HHHHhHHHHHHHHHHH..","..HHHHHHHHHHHHHHHH..","..HHHHHHH.HHHHHHHH..","..HHHH........HHHH..","..HHH..........HHH..","..HHH..........HHH..","..HHH..........HHH..","..HHH..........HHH..","..HHH..........HHH..","..HHHH........HHHH..",".HHHH..........HHHH.",".HHHH..........HHHH.",".HHH............HHH.",".HHH............HHH.","..HH............HH..","..H..............H.."];
+
+/* ---------- 인물 ---------- */
+const GIRLS={
+jisu:{name:'지수',type:'러닝크루 운동파',key:'look',hair:G_JISU,hp:{H:'#6b4226',h:'#8f5f3a'},top:(i,j)=>j===2?'#ffffff':'#56c7a5',pants:'#2b2830',shoes:'#f2f2f2',hint:'외모 20을 넘기고 헬스장에 가보자',meet:'헬스장에서 데드리프트 자세를 고쳐준 사람이 있었다. 러닝크루를 한다는 지수였다.'},
+harin:{name:'하린',type:'게임 듀오',key:'talk',hair:G_HARIN,hp:{H:'#2a2530',h:'#4a4258'},top:(i,j)=>j>=5&&j<=6&&i>=7&&i<=12?'#7457bd':'#8a6bd1',pants:'#3e5c8a',shoes:'#f2f2f2',phones:1,hint:'말빨 15를 넘기고 PC방에 가보자',meet:'PC방 옆자리 사람이 승원 화면을 보고 웃었다. "그 캐릭터 그렇게 하는 거 아닌데ㅋㅋ" 게임 듀오 하린이었다.'},
+seoyeon:{name:'서연',type:'전시회 좋아하는 감성파',key:'style',hair:G_SEOYEON,hp:{H:'#4a2c22',h:'#6e4535'},top:(i,j)=>i>=8&&i<=11?'#ffffff':'#e0c9a6',pants:'#34405e',shoes:'#1a1418',hint:'인맥 30, 패션 20을 넘기고 동아리 모임에 가보자',meet:'동아리 친구가 "너랑 잘 맞을 것 같은 사람 있어"라며 서연을 소개해줬다.'}};
+const GK=Object.keys(GIRLS);
+const STATN={look:'외모',style:'패션',talk:'말빨',social:'인맥'};
+const NEED=[30,50,70];
+
+/* ---------- 데이트 대사 ---------- */
+const DATES={
+jisu:[
+{title:'러닝 끝나고 카페',place:'cafe',cost:15000,intro:'러닝크루 모임이 끝나고 지수와 단둘이 카페에 갔다.',qs:[
+ {q:'"승원 씨는 운동 언제부터 했어요?"',o:[
+  {t:'"사실 시작한 지 얼마 안 됐어요. 근데 진심이에요."',d:12,r:'"ㅋㅋ 솔직해서 좋네요. 저도 처음엔 그랬어요."'},
+  {t:'"원래 몸 좋았는데 잠깐 쉬었어요."',d:-6,r:'"…아 그래요?" (지수의 시선이 승원의 팔뚝으로 향했다)'},
+  {t:'"지수 씨 운동하는 거 보고 자극받았어요."',d:8,r:'"에이~ 그런 말 하면 진짜 같이 뛰게 할 거예요?"',n:['look',35,2,'"…근데 땀 엄청 흘리시네요 ㅋㅋ"']}]},
+ {q:'"주말엔 보통 뭐 해요?"',o:[
+  {t:'"PC방이요. 랭크 올려야 돼서요."',d:-4,r:'"아… 게임 좋아하시는구나."'},
+  {t:'"요즘은 러닝 해보려고요. 같이 뛰어주실래요?"',d:14,r:'"오 좋아요! 다음 주 토요일 한강 어때요?"'},
+  {t:'"잠만 자요."',d:1,r:'"ㅋㅋ 부럽다. 저는 아침 6시에 일어나요."'}]}]},
+{title:'한강 러닝',place:'river',cost:20000,intro:'토요일 저녁, 지수와 한강을 뛰었다. 3km 지점부터 다리가 무겁다.',qs:[
+ {q:'"괜찮아요? 좀 쉬었다 갈까요?"',o:[
+  {t:'"괜찮아요! 아직 쌩쌩해요!"',d:10,r:'"오~ 체력 많이 늘었네요!"',n:['look',55,-3,'(무리하다 다리에 쥐가 났다) "…괜찮은 거 맞아요?"']},
+  {t:'"솔직히 죽을 것 같아요 ㅋㅋ"',d:10,r:'"ㅋㅋㅋ 귀엽네요. 걸어서 가요."'},
+  {t:'"지수 씨 먼저 가세요, 따라갈게요."',d:-5,r:'"…네. 먼저 갈게요." (지수는 정말 먼저 갔다)'}]},
+ {q:'편의점 앞. "뭐 마실래요? 제가 살게요."',o:[
+  {t:'"프로틴 음료요."',d:10,r:'"오 진짜 운동하는 사람 다 됐네!"'},
+  {t:'"달리고 나면 맥주죠."',d:4,r:'"ㅋㅋ 오늘만 봐줄게요."'},
+  {t:'"제가 살게요. 지수 씨 뭐 드실래요?"',d:7,r:'"그럼 다음엔 제가 살게요!"'}]}]},
+{title:'클라이밍장',place:'gym',cost:30000,intro:'지수가 좋아하는 클라이밍장에 같이 갔다. 승원이 처음으로 꼭대기까지 올라갔다.',qs:[
+ {q:'"승원 씨 처음 만났을 때랑 진짜 많이 달라진 것 같아요."',o:[
+  {t:'"다 지수 씨 덕분이에요."',d:12,r:'"에이… 승원 씨가 열심히 한 거죠." (지수의 귀가 빨개졌다)'},
+  {t:'"원래 이런 사람이었어요."',d:-6,r:'"…ㅋㅋ 네네."'},
+  {t:'"헬스장 등록비가 아까워서요."',d:5,r:'"ㅋㅋㅋ 그것도 맞네요."'}]},
+ {c:1,q:'집 앞. 지금이 고백할 타이밍이다.',o:[
+  {t:'"지수 씨, 앞으로도 같이 뛰어요. 계속, 둘이서."',d:15,r:'"…좋아요. 대신 내일 아침 6시예요."'},
+  {t:'"저랑 사귈래요? 아니면 말고요."',d:-12,r:'"…아니면 말게요."'},
+  {t:'(집에 가서 카톡으로) "자니?"',d:-20,r:'(답장이 오지 않았다)'}]}]}],
+harin:[
+{title:'PC방 듀오',place:'pcbang',cost:10000,intro:'하린과 처음으로 듀오 랭크를 돌렸다.',qs:[
+ {q:'"아 방금 그거 제 실수예요 ㅠㅠ"',o:[
+  {t:'"괜찮아요, 제가 캐리할게요."',d:9,r:'"오 믿어볼게요?"',n:['talk',30,1,'(그리고 승원이 세 번 죽었다) "…캐리는요?"']},
+  {t:'"ㅋㅋ 방금 건 제 탓 해요."',d:14,r:'"ㅋㅋㅋ 뭐야 착하네요."'},
+  {t:'"아 진짜 왜 그래요…"',d:-12,r:'(하린이 마이크를 껐다)'}]},
+ {q:'"배고프다… 뭐 먹을래요?"',o:[
+  {t:'"PC방 라면 콜?"',d:12,r:'"콜!! 계란 추가요."'},
+  {t:'"저 다이어트 중이라…"',d:-3,r:'"아… 그럼 저 혼자 먹을게요."'},
+  {t:'"제가 쏠게요. 먹고 싶은 거 다 시켜요."',d:8,r:'"헐 진짜요? 치즈볼도요?"'}]}]},
+{title:'보드게임 카페',place:'cafe',cost:20000,intro:'하린이 보드게임 카페에 가자고 했다. 하린이 내리 세 판을 졌다.',qs:[
+ {q:'하린이 삐진 것 같다. "…한 판 더 해요."',o:[
+  {t:'"이번엔 봐줄게요."',d:4,r:'"봐주지 마요!! 자존심 상하게!"'},
+  {t:'"아까 그 수 진짜 천재 같았어요."',d:12,r:'"그쵸?! 운이 없었을 뿐이에요."'},
+  {t:'"이겼다! 또 이겼다!"',d:-8,r:'"…집에 갈래요."'}]},
+ {q:'"근데 승원 씨는 왜 여친 없어요?"',o:[
+  {t:'"지금 노력 중이에요. 예를 들면… 지금?"',d:14,r:'"…뭐예요 ㅋㅋㅋ" (하린이 웃음을 참지 못했다)',n:['talk',55,3,'(말하다 버벅였다) "네? 뭐라고요? ㅋㅋ"']},
+  {t:'"게임이 여친이에요."',d:-5,r:'"아… 그렇구나."'},
+  {t:'"모르겠어요. 하린 씨는 알아요?"',d:7,r:'"음… 알 것 같기도 하고요?"'}]}]},
+{title:'한강 산책',place:'river',cost:25000,intro:'게임 대회 직관을 보고 나와서 한강을 걸었다. 응원하던 팀이 우승했다.',qs:[
+ {q:'"오늘 진짜 최고였어요! 꺄!"',o:[
+  {t:'하이파이브 하기',d:10,r:'"짝!" (하린의 손이 따뜻했다)'},
+  {t:'같이 소리 지르기',d:12,r:'"ㅋㅋㅋ 사람들 쳐다봐요!"'},
+  {t:'"사실 저 상대팀 팬이었어요."',d:-10,r:'"…지금 그걸 말해요?"'}]},
+ {c:1,q:'하린이 갑자기 조용해졌다. 고백할 타이밍이다.',o:[
+  {t:'"하린 씨, 평생 듀오 할래요?"',d:15,r:'"…그거 고백이에요? 좋아요. 대신 저 서폿 안 해요."'},
+  {t:'게임 채팅으로 "ㅅㄱㅈ?"',d:-10,r:'"…이걸 채팅으로 해요?"'},
+  {t:'"좋아하는 것 같아요. 근데 확실하진 않아요."',d:-6,r:'"…확실해지면 다시 말해줘요."'}]}]}],
+seoyeon:[
+{title:'소개팅 파스타집',place:'cafe',cost:40000,intro:'친구가 잡아준 소개팅. 서연은 사진보다 더 단정했다.',qs:[
+ {q:'"옷 잘 어울리시네요. 어디서 사셨어요?"',o:[
+  {t:'"어머니가 사주셨어요."',d:-5,r:'"아… 어머님 센스 좋으시네요."'},
+  {t:'"요즘 옷에 관심 생겨서 직접 골랐어요."',d:11,r:'"오 센스 있으시다."',n:['style',40,1,'(그런데 오늘도 체크남방이었다) "…아 네."']},
+  {t:'"서연 씨가 더 잘 어울리세요."',d:6,r:'"ㅎㅎ 감사해요."'}]},
+ {q:'계산할 시간이다.',o:[
+  {t:'"제가 낼게요. 다음엔 서연 씨가 커피 사주세요."',d:12,r:'"좋아요. 다음이 있는 거죠?"'},
+  {t:'"더치페이 하실래요?"',d:3,r:'"네, 그래요."'},
+  {t:'화장실 간 척하기',d:-14,r:'(돌아오니 서연이 계산을 끝내고 핸드폰을 보고 있었다)'}]}]},
+{title:'전시회',place:'gallery',cost:30000,intro:'서연이 좋아한다는 전시회에 같이 갔다.',qs:[
+ {q:'그림 앞에서 서연이 물었다. "이 그림 어때요?"',o:[
+  {t:'"잘 모르지만, 색감이 서연 씨 분위기랑 닮았어요."',d:14,r:'"…그런 말 처음 들어봐요."',n:['talk',50,2,'(너무 느끼하게 말해버렸다) "…네? ㅎㅎ"']},
+  {t:'"이 정도는 저도 그리겠는데요?"',d:-10,r:'"…그래요?"'},
+  {t:'"어떤 점이 좋으세요?"',d:10,r:'(서연이 10분 동안 신나게 설명했다) "아 제가 너무 말이 많았죠?"'}]},
+ {q:'"근처에 제 단골 카페 있는데 갈래요?"',o:[
+  {t:'"좋아요!"',d:10,r:'"여기 바닐라라떼가 진짜 맛있어요."'},
+  {t:'"저 집에 가서 범수 방송 봐야 돼서요."',d:-12,r:'"…범수가 누구예요?"'},
+  {t:'"카페 말고 PC방 어때요?"',d:-6,r:'"…PC방이요?"'}]}]},
+{title:'루프탑 야경',place:'rooftop',cost:60000,intro:'서연과 야경이 보이는 루프탑에 왔다. 바람이 선선하다.',qs:[
+ {q:'"요즘 승원 씨 만나는 게 제일 재밌어요."',o:[
+  {t:'"저도요. 사실 그 말 기다렸어요."',d:12,r:'"…ㅎㅎ 진짜요?"'},
+  {t:'"그쵸? 제가 좀 재밌죠."',d:3,r:'"ㅎㅎ 네 뭐…"'},
+  {t:'"진짜요? 왜요?"',d:8,r:'"음… 그건 비밀이에요."'}]},
+ {c:1,q:'야경이 예쁘다. 고백할 타이밍이다.',o:[
+  {t:'"서연 씨, 저랑 만나볼래요?"',d:15,r:'"…네. 좋아요."'},
+  {t:'반지 꺼내기',d:-12,r:'"…너무 빠른 거 아니에요?"'},
+  {t:'"저희 엄마가 서연 씨 궁금해하세요."',d:-8,r:'"…네?"'}]}]}]};
+
+/* ---------- 행동, 엔딩, 하루 이벤트 ---------- */
+const ACTS=[
+{id:'gym',name:'헬스장',place:'gym',fx:{look:6},hp:-25,money:0,line:['3대 50kg에 도전했다.','러닝머신 위에서 30분을 버텼다.','거울 보며 이두를 감상했다.']},
+{id:'hair',name:'미용실',place:'salon',fx:{look:9,style:2},hp:-5,money:-40000,line:['"알아서 해주세요"라고 말했다.','디자이너 쌤이 다운펌을 추천했다.']},
+{id:'shop',name:'옷 쇼핑',place:'mall',fx:{style:8},hp:-10,money:-50000,line:['마네킹이 입은 그대로 샀다.','점원 추천 코디를 통째로 샀다.']},
+{id:'study',name:'대화법 공부',place:'room',fx:{talk:5},hp:-10,money:0,line:['"호감 가는 대화법" 영상을 정주행했다.','거울 보고 리액션을 연습했다.']},
+{id:'meet',name:'동아리 모임',place:'pub',fx:{social:8,talk:2},hp:-15,money:-20000,line:['동아리 뒤풀이에서 건배사를 맡았다.','처음 보는 사람과 연락처를 교환했다.']},
+{id:'work',name:'편의점 알바',place:'store',fx:{},hp:-20,money:50000,line:['폐기 도시락을 득템했다.','진상 손님을 웃으며 넘겼다.']},
+{id:'pc',name:'PC방',place:'pcbang',fx:{talk:-1},hp:5,money:-5000,line:['랭크 게임 3연패를 했다.','"한 판만 더"를 다섯 번 했다.']},
+{id:'watch',name:'범수 방송 보기',place:'watch',fx:{},hp:15,money:0,line:['범수가 방송을 켰다. 채팅에 "방송켜라"를 쳤다.','범수 방송을 보며 웃다가 하루가 갔다.']},
+{id:'sleep',name:'푹 자기',place:'room',fx:{},hp:40,money:0,line:['12시간을 잤다. 개운하다.','낮잠을 잤다. 꿈에서도 솔로였다.']}];
+const ENDS={
+happy_jisu:{t:'지수와 함께 달리는 중',d:'둘은 매일 아침 한강을 같이 뛴다. 승원은 이제 10km도 거뜬하다.',g:'jisu',hint:'지수와 끝까지'},
+happy_harin:{t:'평생 듀오 결성',d:'둘의 듀오 랭크는 오늘도 연승 중. 지면 늘 승원 탓으로 하기로 했다.',g:'harin',hint:'하린과 끝까지'},
+happy_seoyeon:{t:'서연의 단골 카페',d:'주말마다 전시회와 카페 투어. 승원의 체크남방은 이제 옷장에 없다.',g:'seoyeon',hint:'서연과 끝까지'},
+friend:{t:'좋은 친구로 지내자',d:'"승원 씨는 정말 좋은 사람이에요. 그래서 친구로 지내고 싶어요." 승원은 그날 밤 범수 방송을 켰다.',hint:'호감도가 조금 모자란 고백'},
+read:{t:'1이 사라지지 않는다',d:'"생각해 볼게요." 그날 밤 보낸 카톡은 사흘째 1이 그대로다.',hint:'호감도가 많이 모자란 고백'},
+block:{t:'차단 엔딩',d:'"상대방이 메시지를 받지 않습니다." 승원은 한동안 집 밖에 나가지 않았다.',hint:'데이트에서 실수를 너무 많이 하면'},
+solo:{t:'모태솔로 유지',d:'30일이 지났다. 승원은 그대로다. 친구들은 다음 달에 다시 도전하기로 했다.',hint:'30일 동안 아무 일도 없으면'},
+gym:{t:'헬스가 여친',d:'몸은 완성됐지만 여친은 없다. 승원은 오늘도 거울 속 자기 이두와 데이트한다.',hint:'외모만 키우다 30일이 지나면'},
+pcroom:{t:'PC방 고인물',d:'30일 중 절반을 PC방에서 보냈다. 랭크는 올랐다. 연애 랭크는 언랭이다.',hint:'PC방에서 살면'},
+binge:{t:'범수 방송 정주행',d:'30일 내내 범수 방송만 봤다. 범수 방송 팔로워가 1명 늘었다.',hint:'누군가의 방송만 보면'}};
+const EK=Object.keys(ENDS);
+const DAYEV=[
+['엄마: "밥은 먹고 다니니? 반찬 보냈다"',{hp:10}],
+['범수: "야 나 방송 켰다 들어와라"',{}],
+['카드값이 빠져나갔다.',{money:-30000}],
+['친구 결혼식 청첩장을 받았다…',{}],
+['중고거래로 안 입는 옷을 팔았다.',{money:20000}],
+['비가 와서 하루 종일 누워 있었다.',{hp:10}],
+['단톡방: "승원이 요즘 뭐 하냐?"',{social:1}]];
+
+/* ---------- 상태 ---------- */
+const KEY='swg-run-v1',EKEY='swg-ends-v1';
+const fresh=()=>({day:1,slot:0,look:5,style:3,talk:5,social:5,money:100000,hp:100,cnt:{pc:0,watch:0},girls:{jisu:{met:0,aff:0,date:0},harin:{met:0,aff:0,date:0},seoyeon:{met:0,aff:0,date:0}},place:'room',mode:'start',dt:null,ending:null,who:'이야기',text:''});
+let st,got={};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st));localStorage.setItem(EKEY,JSON.stringify(got))}catch(e){}}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));got=JSON.parse(localStorage.getItem(EKEY))||{};return d&&typeof d.day==='number'&&d.girls?d:null}catch(e){return null}}
+
+/* ---------- 배경 ---------- */
+function bigWin(x,y){R(x,y,30,22,'#ffffff');R(x+2,y+2,26,18,night()?'#2b2f55':'#bfe0f2');R(x+14,y+2,2,18,'#ffffff');R(x+2,y+10,26,2,'#ffffff');if(night())R(x+22,y+4,3,3,'#fff6c8')}
+const BG={
+room(){R(0,0,W,FLOOR,'#efe1cc');for(let y=4;y<FLOOR;y+=8)for(let x=(y/4)%4;x<W;x+=8)R(x,y,1,1,'#e0cbb0');bigWin(8,8);
+ R(88,42,40,20,'#7a9cc6');R(88,42,40,2,'#9bb9de');R(90,38,13,5,'#ffffff');R(110,14,12,14,'#ff9ab0');R(111,15,10,8,'#ffffff');
+ R(0,FLOOR,W,18,'#b88a5e');for(let y=FLOOR+4;y<H;y+=5)R(0,y,W,1,'#a67a50')},
+watch(t){BG.room();R(84,30,32,22,'#2b2830');R(86,32,28,17,'#2a2233');R(98,52,4,10,'#2b2830');R(92,60,16,2,'#2b2830');
+ R(87,33,4,2,'#ef4a2f');R(94,35,12,4,'#2a2530');R(95,34,2,1,'#2a2530');R(100,33,1,2,'#2a2530');R(95,39,10,6,'#f6d2b0');R(95,40,10,1,'#6b3a24');R(96,40,3,1,'#1d2b29');R(101,40,3,1,'#1d2b29');R(97,43,6,1,(t>>2)%2?'#ffffff':'#7a2a2e')},
+gym(){R(0,0,W,FLOOR,'#c9ced6');R(0,16,W,28,'#a9c4d8');for(let x=0;x<W;x+=32)R(x,16,1,28,'#8aa3b8');R(0,16,W,1,'#ffffff');
+ R(2,50,36,3,'#3a3a42');for(let k=0;k<6;k++){R(4+k*6,45,4,5,'#2b2b33');R(5+k*6,46,2,1,'#5a5a66')}
+ R(96,30,26,32,'#3a3a42');R(98,32,22,4,'#ef4a2f');R(108,36,2,20,'#8d919c');
+ R(0,FLOOR,W,18,'#34343c');for(let x=0;x<W;x+=16)R(x,FLOOR,1,18,'#2a2a30')},
+salon(){R(0,0,W,FLOOR,'#f7d6e0');for(const x of[8,92]){R(x,8,28,34,'#c9a227');R(x+2,10,24,30,'#cfe6f2');R(x+4,12,6,1,'#ffffff')}
+ R(0,FLOOR,W,18,'#ffffff');for(let x=0;x<W;x+=8)for(let y=FLOOR;y<H;y+=8)if(((x+y)>>3)%2)R(x,y,8,8,'#2b2830')},
+mall(){R(0,0,W,FLOOR,'#fff0d4');R(0,0,W,5,'#ff6f9a');R(2,16,48,1,'#8d919c');
+ ['#c8383e','#33476b','#d9c3a0','#4fcfa5','#b9844f','#8a6bd1'].forEach((c,k)=>{const x=4+k*8;R(x+2,16,2,2,'#8d919c');R(x,18,6,14,c);R(x,18,6,1,'#ffffff')});
+ R(102,14,10,8,'#ffd9b8');R(98,22,18,20,'#b9844f');R(106,22,2,20,'#2b2830');R(101,42,12,20,'#2b2830');
+ R(0,FLOOR,W,18,'#e6d3b3')},
+store(t){R(0,0,W,FLOOR,'#eef6ff');R(0,0,W,6,'#2fa86b');R(0,6,W,2,'#f28c28');
+ for(let s=0;s<3;s++){R(2,18+s*13,46,2,'#8d919c');for(let k=0;k<11;k++)R(3+k*4,12+s*13,3,6,['#ef4a2f','#ffcd38','#5fb6f0','#4fcfa5','#ff9ab0'][(k+s)%5])}
+ R(84,38,44,24,'#d9dde3');R(84,38,44,2,'#ffffff');R(100,30,12,8,'#2b2830');R(101,31,10,5,(t>>3)%2?'#7fd3ff':'#5fb6f0');
+ R(0,FLOOR,W,18,'#dfe3e8')},
+pub(t){R(0,0,W,FLOOR,'#7a4a2e');for(let x=0;x<W;x+=12)R(x,0,1,FLOOR,'#6a3f27');R(0,6,W,1,'#3a2416');
+ for(let k=0;k<16;k++)R(4+k*8,7+(k%2),2,2,(k+(t>>3))%3?'#ffcd38':'#ff9a3c');
+ R(4,46,38,4,'#4a2c1a');R(10,40,4,6,'#ffcd38');R(10,40,4,1,'#ffffff');R(22,40,4,6,'#ffcd38');R(22,40,4,1,'#ffffff');
+ R(88,46,36,4,'#4a2c1a');R(100,40,4,6,'#ffcd38');R(100,40,4,1,'#ffffff');
+ R(0,FLOOR,W,18,'#5a3520')},
+pcbang(t){R(0,0,W,FLOOR,'#1d1a2a');for(let r=0;r<2;r++)for(let k=0;k<6;k++){const x=3+k*21,y=10+r*22;R(x,y,17,12,'#0f0c18');R(x+1,y+1,15,10,((k*3+r+(t>>4))%5)?'#3a5bd9':'#7c5cff');R(x+7,y+12,3,3,'#0f0c18')}
+ R(0,FLOOR,W,18,'#2a2438');for(let x=0;x<W;x+=16)R(x,FLOOR,8,1,'#3a3350')},
+cafe(){R(0,0,W,FLOOR,'#e8d2b5');R(8,8,34,20,'#3b2a20');for(let k=0;k<4;k++)R(11,11+k*4,18+(k%2)*8,1,'#f3e8d8');
+ R(104,30,12,28,'#5aa77a');R(101,24,18,10,'#4cc38a');R(104,54,12,8,'#c97a4a');R(0,46,W,3,'#a67a50');R(52,10,24,3,'#3b2a20');R(63,4,2,6,'#3b2a20');R(58,13,12,3,'#ffcd38');
+ R(0,FLOOR,W,18,'#c49a6c')},
+river(t){['#14163a','#1d1f4d','#2a2c66','#3b3d7e'].forEach((c,i)=>R(0,i*8,W,8,c));
+ for(let k=0;k<12;k++)R((k*29)%W,(k*7)%24,1,1,'#ffffff');
+ R(0,30,W,4,'#555a8a');for(let x=0;x<W;x+=16){R(x,24,2,6,'#555a8a');R(x,23,2,1,((x>>4)+(t>>3))%2?'#ffcd38':'#ff9ab0')}
+ R(0,34,W,28,'#23305e');for(let k=0;k<8;k++)R((k*37+(t>>1))%W,38+k*3,6,1,'#4a5aa0');
+ R(0,FLOOR,W,18,'#4a5a3a')},
+gallery(){R(0,0,W,FLOOR,'#fbfbf7');R(6,10,30,24,'#c9a227');R(8,12,26,20,'#5fb6f0');R(14,18,10,8,'#ffcd38');
+ R(92,12,30,22,'#c9a227');R(94,14,26,18,'#ff9ab0');R(100,20,12,6,'#4fcfa5');R(0,54,W,8,'#ece7dc');
+ R(0,FLOOR,W,18,'#d9d2c4')},
+rooftop(t){['#1b1840','#2e2864','#56357c','#8a4a8c'].forEach((c,i)=>R(0,i*11,W,11,c));
+ for(let x=0;x<W;x+=7){const h=8+((x*13)%18);R(x,46-h,6,h,'#141228');if(((x>>1)+(t>>4))%3)R(x+2,49-h,1,1,'#ffd86b')}
+ for(let k=0;k<16;k++)R(4+k*8,7+(k%2),2,2,'#fff1b0');R(0,6,W,1,'#3a3350');
+ R(0,46,W,16,'#3a3350');R(0,46,W,2,'#5a5070');R(0,FLOOR,W,18,'#2a2438')}};
+
+/* ---------- 인물 그리기 ---------- */
+const meLook=()=>{const L=st.look,S=st.style,o=OUT[S<25?0:S<50?1:S<75?2:3];return{hair:BOYHAIR[L<25?0:L<50?1:L<75?2:3],hp:{H:'#231e28',h:'#4a4258'},top:o.top,pants:o.pants,shoes:o.shoes,glasses:L<50}};
+const girlLook=g=>{const G=GIRLS[g];return{hair:G.hair,hp:G.hp,top:G.top,pants:G.pants,shoes:G.shoes,girl:1,phones:G.phones}};
+function person(x,y,o,t){
+ if(!RM&&Math.floor(t/7)%2)y+=1;
+ spr(BODY,{K:INK,S:SKIN,C:o.top,P:o.pants,Z:o.shoes},x,y+14);
+ spr(HEAD,{K:INK,S:SKIN,B:BLUSH,W:'#ffffff',M:'#c0485e'},x,y);
+ if(o.girl){R(x+4,y+8,1,1,INK);R(x+15,y+8,1,1,INK)}
+ if(o.hair)spr(o.hair,o.hp,x,y);
+ if(o.phones){const p='#ff6f9a';R(x+5,y-1,10,1,p);R(x+3,y,2,1,p);R(x+15,y,2,1,p);R(x+2,y+1,1,5,p);R(x+17,y+1,1,5,p);R(x+1,y+6,3,4,p);R(x+16,y+6,3,4,p)}
+ if(o.glasses)spr(GLASSES,{G:'#2b2830'},x,y+8);
+}
+let parts=[];
+function burst(x,y,good){for(let k=0;k<(good?6:3);k++)parts.push({x:x+Math.random()*14-7,y:y+Math.random()*6,v:.4+Math.random()*.5,life:24,good})}
+function drawParts(){parts=parts.filter(p=>(p.life--)>0);for(const p of parts){p.y-=p.v;const x=Math.round(p.x),y=Math.round(p.y);
+ if(p.good){R(x,y,2,1,'#ff6f9a');R(x+3,y,2,1,'#ff6f9a');R(x,y+1,5,1,'#ff6f9a');R(x+1,y+2,3,1,'#ff6f9a');R(x+2,y+3,1,1,'#ff6f9a')}
+ else{R(x,y,2,3,'#7fd3ff');R(x,y,1,1,'#ffffff')}}}
+let frame=0;
+function draw(){
+ const t=frame;let place=st.place||'room';
+ const d=st.mode==='date'?DATES[st.dt.g][st.dt.i]:null;
+ const E=st.mode==='end'?ENDS[st.ending]:null;
+ if(d)place=d.place;else if(E&&E.g)place='rooftop';
+ (BG[place]||BG.room)(t);
+ if(d){person(30,36,meLook(),t);person(78,36,girlLook(st.dt.g),t+3)}
+ else if(E&&E.g){person(38,36,meLook(),t);person(70,36,girlLook(E.g),t+3);if(!RM&&t%9===0)parts.push({x:34+Math.random()*60,y:40,v:.25+Math.random()*.25,life:44,good:true})}
+ else person(54,36,meLook(),t);
+ drawParts();
+}
+const ICON={},SIL={};for(const g of GK){ICON[g]=snap(20,16,()=>{R(0,0,20,16,'#ffe3ec');person(0,2,girlLook(g),1)});
+ SIL[g]=snap(20,16,()=>{person(0,2,girlLook(g),1);cx.globalCompositeOperation='source-atop';R(0,0,20,16,'#8a7380');cx.globalCompositeOperation='destination-over';R(0,0,20,16,'#efe4dc');cx.globalCompositeOperation='source-over'})}
+
+/* ---------- 화면 갱신 ---------- */
+const fx=$('#fx');
+function pop(text,x,y){const s=document.createElement('span');s.className='pop';s.textContent=text;s.style.left=x+'%';s.style.top=y+'%';fx.append(s);s.addEventListener('animationend',()=>s.remove());if(RM)setTimeout(()=>s.remove(),1100)}
+function say(who,text){st.who=who;st.text=text}
+const tier=()=>[st.look<25?0:st.look<50?1:st.look<75?2:3,st.look<50,st.style<25?0:st.style<50?1:st.style<75?2:3];
+function renderText(){$('#who').textContent=st.who;$('#tx').textContent=st.text}
+function renderStats(){
+ const rows=Object.entries(STATN).map(([k,n])=>`<div class="srow"><span>${n}</span><i class="bar"><b style="width:${st[k]}%"></b></i><em>${Math.floor(st[k])}</em></div>`).join('');
+ const [h,g,o]=tier();
+ $('#stats').innerHTML=rows+`<div class="srow"><span>체력</span><i class="bar hp"><b style="width:${st.hp}%"></b></i><em>${st.hp}</em></div><div class="money">통장 잔고 ${won(st.money)}</div><div class="look">지금 모습: ${HAIRN[h]} · ${g?'안경':'렌즈'} · ${OUT[o].name}</div>`;
+}
+function canDate(g){const s=st.girls[g];if(!s.met||s.date>=3)return false;return st[GIRLS[g].key]>=NEED[s.date]&&st.money>=DATES[g][s.date].cost}
+function renderGirls(){
+ $('#girls').innerHTML=GK.map(g=>{const G=GIRLS[g],s=st.girls[g];
+  if(!s.met)return `<li class="g locked"><img src="${SIL[g]}" alt=""><div><strong>??? <small>${G.type}</small></strong><small>힌트: ${G.hint}</small></div></li>`;
+  const D=s.date<3?DATES[g][s.date]:null,ok=st.mode==='plan'&&canDate(g);
+  const status=!D?'고백까지 끝남':st.mode==='end'?'':st.mode==='date'&&st.dt.g===g?'지금 데이트 중':ok?'데이트 가능!':`다음 데이트: ${STATN[G.key]} ${NEED[s.date]} 이상 · ${won(D.cost)}`;
+  return `<li class="g${ok?' ok':''}"><img src="${ICON[g]}" alt=""><div><strong>${G.name} <small>${G.type}</small></strong><i class="bar heart"><b style="width:${clamp(s.aff,0,100)}%"></b></i><small>호감도 ${s.aff} · 데이트 ${s.date}/3</small><small class="st">${status}</small></div></li>`}).join('');
+}
+function fxText(a){const p=[];for(const[k,v]of Object.entries(a.fx))p.push(`${STATN[k]}${v>0?'+':''}${v}`);if(a.hp)p.push(`체력${a.hp>0?'+':''}${a.hp}`);if(a.money)p.push(`${a.money>0?'+':'-'}${Math.abs(a.money)/10000}만원`);return p.join(' ')||'기분 전환'}
+function renderActs(){
+ const A=$('#acts'),hd=$('#acth');
+ if(st.mode==='start'){hd.textContent='시작';A.innerHTML='<button class="act big" data-x="start"><b>30일 도전 시작!</b></button>';return}
+ if(st.mode==='end'){hd.textContent='엔딩';A.innerHTML='<button class="act big" data-x="again"><b>다시 도전하기</b></button><button class="act" data-x="dex"><b>엔딩 도감 보기</b></button>';return}
+ if(st.mode==='date'){const G=GIRLS[st.dt.g],Q=DATES[st.dt.g][st.dt.i].qs[st.dt.q];hd.textContent=`${G.name}와 데이트 ${st.dt.i+1}/3 · 뭐라고 하지?`;
+  A.innerHTML=Q.o.map((o,k)=>`<button class="act choice" data-c="${k}">${o.t}</button>`).join('');return}
+ hd.textContent=`${st.day}일차 ${st.slot?'밤':'낮'}엔 뭐 하지?`;
+ let out='';
+ for(const g of GK)if(canDate(g)){const s=st.girls[g],D=DATES[g][s.date];out+=`<button class="act date" data-g="${g}"><b>${GIRLS[g].name}와 데이트 ${s.date+1}/3</b><small>${D.title} · ${won(D.cost)}</small></button>`}
+ for(const a of ACTS){const why=a.hp<0&&st.hp+a.hp<0?'체력 부족 (푹 자기)':a.money<0&&st.money+a.money<0?'돈 부족 (알바 하기)':'';
+  out+=`<button class="act" data-a="${a.id}"${why?' disabled':''}><b>${a.name}</b><small>${why||fxText(a)}</small></button>`}
+ A.innerHTML=out;
+}
+function renderTop(){
+ $('#day').textContent=st.mode==='end'?'도전 끝':st.mode==='start'?'30일 도전':`${st.day}일차 · ${st.slot?'밤':'낮'} · ${31-st.day}일 남음`;
+ $('#dex').textContent=`엔딩 도감 ${EK.filter(k=>got[k]).length}/${EK.length}`;
+}
+let banEl=null;
+function renderBanner(){if(banEl){banEl.remove();banEl=null}if(st.mode!=='end')return;banEl=document.createElement('div');banEl.className='banner';const s=document.createElement('small');s.textContent='ENDING';const b=document.createElement('b');b.textContent=ENDS[st.ending].t;banEl.append(s,b);fx.append(banEl)}
+function render(){renderText();renderStats();renderGirls();renderActs();renderTop();renderBanner()}
+
+/* ---------- 진행 ---------- */
+function apply(f){for(const[k,v]of Object.entries(f)){if(k==='money')st.money+=v;else if(k==='hp')st.hp=clamp(st.hp+v,0,100);else st[k]=clamp(st[k]+v,0,100)}}
+function advance(){
+ st.slot++;if(st.slot<2)return '';
+ st.slot=0;st.day++;st.hp=Math.min(100,st.hp+25);
+ if(st.day>30){finalEnding();return null}
+ if(Math.random()<.35){const[m,f]=pick(DAYEV);apply(f);return `\n\n${st.day}일차 아침. ${m}`}
+ return `\n\n${st.day}일차 아침이 밝았다.`;
+}
+function checkMeet(id){
+ const G=st.girls;
+ if(id==='gym'&&!G.jisu.met&&st.look>=20)return'jisu';
+ if(id==='pc'&&!G.harin.met&&st.talk>=15)return'harin';
+ if(id==='meet'&&!G.seoyeon.met&&st.social>=30&&st.style>=20)return'seoyeon';
+ return null;
+}
+function doAct(id){
+ const a=ACTS.find(x=>x.id===id);if(!a)return;
+ const before=tier();
+ st.hp=clamp(st.hp+a.hp,0,100);st.money+=a.money;
+ const gains=[];
+ for(const[k,v]of Object.entries(a.fx)){const g=v>0?Math.max(1,Math.round(v*(1-st[k]/160))):v;st[k]=clamp(st[k]+g,0,100);gains.push(`${STATN[k]} ${g>0?'+':''}${g}`)}
+ if(id==='pc')st.cnt.pc++;if(id==='watch')st.cnt.watch++;
+ st.place=a.place;
+ let text=pick(a.line)+(gains.length?` (${gains.join(', ')})`:'');
+ const after=tier();
+ if(after[0]!==before[0])text+=`\n승원의 머리가 ${HAIRN[after[0]]}(으)로 바뀌었다!`;
+ if(after[1]!==before[1])text+='\n승원이 안경을 벗고 렌즈를 꼈다!';
+ if(after[2]!==before[2])text+=`\n승원의 옷이 ${OUT[after[2]].name}(으)로 바뀌었다!`;
+ const m=checkMeet(id);
+ if(m){st.girls[m].met=1;st.girls[m].aff=10;text+=`\n\n♥ ${GIRLS[m].meet}`;burst(80,30,true)}
+ const tail=advance();
+ if(tail===null)return;
+ say('승원',text+tail);
+ if(gains.length)pop(gains.join(' '),50,30);
+}
+function startDate(g){
+ const s=st.girls[g],D=DATES[g][s.date];
+ st.money-=D.cost;st.mode='date';st.dt={g,i:s.date,q:0};
+ say(GIRLS[g].name,`(${D.intro})\n\n${D.qs[0].q}`);
+}
+function choose(k){
+ const g=st.dt.g,G=GIRLS[g],s=st.girls[g],D=DATES[g][st.dt.i],Q=D.qs[st.dt.q],o=Q.o[k];
+ let d=o.d,r=o.r;
+ if(o.n&&st[o.n[0]]<o.n[1]){d=o.n[2];r=o.n[3]}
+ if(d>0)d+=Math.floor(st[G.key]/25);
+ s.aff+=d;
+ pop(`호감 ${d>0?'+':''}${d}`,70,28);
+ if(d>0)burst(88,30,true);else burst(40,30,false);
+ if(s.aff<=-15){ending('block',`${G.name}: ${r}`);return}
+ st.dt.q++;
+ if(Q.c){s.date=3;ending(s.aff>=70?'happy_'+g:s.aff>=40?'friend':'read',`${G.name}: ${r}`);return}
+ if(st.dt.q<D.qs.length){say(G.name,`${r}\n\n${D.qs[st.dt.q].q}`);return}
+ s.date++;st.mode='plan';st.dt=null;
+ const nx=s.date<3?`\n\n(데이트 끝! 다음 데이트는 ${STATN[G.key]} ${NEED[s.date]} 이상이면 할 수 있다)`:'';
+ const tail=advance();if(tail===null)return;
+ say(G.name,r+nx+tail);
+}
+function ending(id,pre){
+ st.mode='end';st.ending=id;st.dt=null;got[id]=1;
+ const E=ENDS[id];say('엔딩',`${pre?pre+'\n\n':''}[${E.t}]\n${E.d}`);
+}
+function finalEnding(){
+ const id=st.cnt.watch>=12?'binge':st.cnt.pc>=15?'pcroom':st.look>=85?'gym':'solo';
+ ending(id,'30일이 지났다.');
+}
+$('#acts').addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b||b.disabled)return;
+ const x=b.dataset;
+ if(x.x==='start'){st.mode='plan';say('이야기','승원은 태어나서 한 번도 여친이 없었다. 친구들이 결심했다.\n30일 안에 승원이 여친을 만들어 주기로.\n\n먼저 뭘 할지 골라보자.')}
+ else if(x.x==='again'){st=fresh();st.mode='plan';say('이야기','다시 1일차. 이번엔 다르다. (아마도)')}
+ else if(x.x==='dex'){openDex();return}
+ else if(x.a)doAct(x.a);
+ else if(x.g)startDate(x.g);
+ else if(x.c)choose(+x.c);
+ save();render();
+ const f=$('#acts button:not(:disabled)');if(f&&document.activeElement===document.body)f.focus({preventScroll:true});
+});
+const sheet=$('#sheet');
+function openDex(){
+ $('#dexl').innerHTML=EK.map(k=>{const E=ENDS[k];return got[k]?`<li><b>${E.t}</b><small>${E.d}</small></li>`:`<li class="no"><b>???</b><small>힌트: ${E.hint}</small></li>`}).join('');
+ sheet.hidden=false;$('#dex-close').focus();
+}
+function closeDex(){sheet.hidden=true;$('#dex').focus()}
+$('#dex').addEventListener('click',openDex);
+$('#dex-close').addEventListener('click',closeDex);
+sheet.addEventListener('click',e=>{if(e.target===sheet)closeDex()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheet.hidden)closeDex()});
+const rs=$('#reset');let arm=0;
+rs.addEventListener('click',()=>{if(!arm){arm=1;rs.textContent='정말? 한 번 더';setTimeout(()=>{arm=0;rs.textContent='처음부터'},3000);return}
+ arm=0;rs.textContent='처음부터';st=fresh();save();render()});
+if(/github\.io$/.test(location.hostname))$('#back').hidden=false;
+
+function loop(){frame++;draw();setTimeout(()=>requestAnimationFrame(loop),100)}
+st=load()||fresh();
+if(st.mode==='start'&&!st.text)say('이야기','승원은 태어나서 한 번도 여친이 없었다.\n친구들이 결심했다. 30일 안에 승원이 여친을 만들어 주기로.');
+render();loop();
+}
+</script>
 </body>
 </html>
