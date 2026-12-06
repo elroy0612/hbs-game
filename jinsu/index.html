@@ -94,6 +94,7 @@ main{flex:1;min-height:0;width:100%;max-width:1240px;margin:0 auto;padding:12px 
 .sbox p{margin:0;font-size:14px;color:#6b5c46}
 .stp{display:flex;align-items:center;gap:8px}
 .stp span{flex:1;font-size:15px}
+.sbox input[type=range]{width:100%;margin:0;accent-color:#c8386e;height:32px}
 .stp output{min-width:72px;text-align:center;font:20px/1.2 Galmuri14,Galmuri11,sans-serif}
 .stp button,.sbox .plain{min-width:48px;min-height:44px;border:3px solid var(--ink);background:#fff;cursor:pointer;color:#24180f}
 .sbox .plain{padding:4px 14px}
@@ -157,7 +158,9 @@ body.playing .play{height:calc(100svh - 16px)}
 <div class="sheet" id="sheet" hidden>
   <div class="sbox" role="dialog" aria-modal="true" aria-labelledby="st">
     <h3 id="st">설정</h3>
-    <div class="stp"><span>노트 속도</span><button type="button" id="spm" aria-label="노트 속도 낮추기">−</button><output id="spv">3.0</output><button type="button" id="spp" aria-label="노트 속도 높이기">+</button></div>
+    <div class="stp"><span>노트 속도</span><button type="button" id="spm" aria-label="노트 속도 낮추기">−</button><output id="spv">1.0배</output><button type="button" id="spp" aria-label="노트 속도 높이기">+</button></div>
+    <input type="range" id="spr" min="0.5" max="3" step="0.1" value="1" aria-label="노트 속도 (배속)">
+    <p>1배가 기본 속도예요. 빠를수록 노트 간격이 넓어지고, 느릴수록 미리 오래 보여요. 최대 3배.</p>
     <div class="stp"><span>싱크 (판정 시점)</span><button type="button" id="ofm" aria-label="싱크 10ms 앞당기기">−</button><output id="ofv">0ms</output><button type="button" id="ofp" aria-label="싱크 10ms 늦추기">+</button></div>
     <p>판정에 SLOW가 자주 뜨면 +, FAST가 자주 뜨면 −로 맞춰요. 블루투스 이어폰은 보통 +100ms 이상이에요.</p>
     <div class="stp"><span>맞힐 때 소리 (챱)</span><button type="button" class="plain" id="hsb" aria-pressed="true">켜짐</button></div>
@@ -195,11 +198,12 @@ const KEY='jsr-v1';
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));return d&&typeof d==='object'?d:null}catch(e){return null}}
 let sv=load()||{};
 if(!sv.best||typeof sv.best!=='object')sv.best={};
-if(!(sv.speed>=1&&sv.speed<=6))sv.speed=3;
+if(!(sv.spd>=.5&&sv.spd<=3))sv.spd=sv.speed>=1&&sv.speed<=6?Math.min(3,Math.max(.5,Math.round(sv.speed/3*10)/10)):1;
+delete sv.speed;
 if(!Number.isFinite(sv.offset))sv.offset=0;
 if(sv.hs!==0&&sv.hs!==1)sv.hs=1;
 if(!(sv.v>=2)){sv.offset=0;sv.v=2}
-const VER='12.07-2';
+const VER='12.07-3';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(sv))}catch(e){}}
 const cleared=i=>DIFFS.some(d=>{const b=sv.best[i+'-'+d.k];return b&&b.cl});
 const unlocked=i=>i===0||cleared(i-1);
@@ -503,7 +507,7 @@ function drawLanes(){
  const g=G;if(!g)return;
  const {w,h,dpr,x0,lw,jy,nh}=LY;lx.setTransform(dpr,0,0,dpr,0,0);
  lx.fillStyle='#0b0914';lx.fillRect(0,0,w,h);
- const now=g.state==='play'?g.now+.016:g.now,pps=jy*sv.speed*.42;
+ const now=g.state==='play'?g.now+.016:g.now,pps=jy*sv.spd*1.26;
  // 레인 바탕, 누름 빛
  for(let l=0;l<4;l++){const x=x0+l*lw;lx.fillStyle=l%2?'#151127':'#120f22';lx.fillRect(x,0,lw,h);
   if(g.pressed[l]){const gr=lx.createLinearGradient(0,jy,0,jy-h*.45);gr.addColorStop(0,LANEC[l]+'66');gr.addColorStop(1,LANEC[l]+'00');lx.fillStyle=gr;lx.fillRect(x,jy-h*.45,lw,h*.45)}}
@@ -585,7 +589,7 @@ function act(a){
 function pauseGame(){
  if(!G||G.state!=='play')return;G.state='pause';G.pauseAt=G.now;if(ac)ac.suspend();
  for(let l=0;l<4;l++){if(G.holding[l]){const n=G.holding[l];G.holding[l]=null;if(!n.tail){n.tail=1;judge(G.now>=n.t+n.len-.12?'p':'m',l)}}G.pressed[l]=0}PRESS.fill(0);
- setOv(`<h3>일시정지</h3><p>${STAGES[G.stage].name} · ${DIFFS.find(d=>d.k===G.diff).n}</p><div class="row"><button class="big" type="button" data-a="resume">계속하기</button><button class="big alt" type="button" data-a="retry">처음부터</button><button class="big alt" type="button" data-a="menu">곡 고르기</button><button class="big alt" type="button" data-a="set">설정</button></div>`);
+ setOv(`<h3>일시정지</h3><p>${STAGES[G.stage].name} · ${DIFFS.find(d=>d.k===G.diff).n} · 노트 속도 ${sv.spd.toFixed(1)}배</p><div class="row"><button class="big" type="button" data-a="resume">계속하기</button><button class="big alt" type="button" data-a="retry">처음부터</button><button class="big alt" type="button" data-a="menu">곡 고르기</button><button class="big alt" type="button" data-a="set">설정</button></div>`);
 }
 let cdT=null;
 function resume(){
@@ -633,13 +637,15 @@ field.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.state==='play')pauseGame()});
 new ResizeObserver(()=>layout()).observe(field);
 /* ---------- 설정 ---------- */
-function setv(){$('#ver').textContent='버전 '+VER;const hb=$('#hsb');hb.textContent=sv.hs?'켜짐':'꺼짐';hb.setAttribute('aria-pressed',sv.hs?'true':'false');$('#spv').textContent=sv.speed.toFixed(1);$('#ofv').textContent=(sv.offset>0?'+':'')+sv.offset+'ms'}
+function setv(){$('#ver').textContent='버전 '+VER;const hb=$('#hsb');hb.textContent=sv.hs?'켜짐':'꺼짐';hb.setAttribute('aria-pressed',sv.hs?'true':'false');$('#spv').textContent=sv.spd.toFixed(1)+'배';$('#spr').value=sv.spd;$('#ofv').textContent=(sv.offset>0?'+':'')+sv.offset+'ms'}
 function openSheet(){if(G&&G.state==='play')pauseGame();setv();$('#calm').textContent='';sheet.hidden=false;$('#spm').focus()}
 function closeSheet(){sheet.hidden=true;calStop();const b=!ov.hidden&&ov.querySelector('button');(b&&b.offsetParent?b:$('#setb')).focus()}
 $('#setb').addEventListener('click',openSheet);$('#sclose').addEventListener('click',closeSheet);sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
 $('#hsb').addEventListener('click',()=>{sv.hs=sv.hs?0:1;save();setv();if(sv.hs){const a=audio();if(a.state==='running')hitSound('p')}});
-$('#spm').addEventListener('click',()=>{sv.speed=Math.max(1,+(sv.speed-.5).toFixed(1));save();setv()});
-$('#spp').addEventListener('click',()=>{sv.speed=Math.min(6,+(sv.speed+.5).toFixed(1));save();setv()});
+const setSpd=v=>{sv.spd=Math.min(3,Math.max(.5,Math.round(v*10)/10));save();setv()};
+$('#spm').addEventListener('click',()=>setSpd(sv.spd-.1));
+$('#spr').addEventListener('input',e=>setSpd(+e.target.value));
+$('#spp').addEventListener('click',()=>setSpd(sv.spd+.1));
 $('#ofm').addEventListener('click',()=>{sv.offset=Math.max(-300,sv.offset-10);save();setv()});
 $('#ofp').addEventListener('click',()=>{sv.offset=Math.min(300,sv.offset+10);save();setv()});
 /* 자동 싱크: 박자 소리 8번에 맞춰 누르기 */
