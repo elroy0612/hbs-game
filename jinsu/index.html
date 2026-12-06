@@ -162,10 +162,11 @@ body.playing .play{height:calc(100svh - 16px)}
     <input type="range" id="spr" min="0.5" max="3" step="0.1" value="1" aria-label="노트 속도 (배속)">
     <p>1배가 기본 속도예요. 빠를수록 노트 간격이 넓어지고, 느릴수록 미리 오래 보여요. 최대 3배.</p>
     <div class="stp"><span>싱크 (판정 시점)</span><button type="button" id="ofm" aria-label="싱크 10ms 앞당기기">−</button><output id="ofv">0ms</output><button type="button" id="ofp" aria-label="싱크 10ms 늦추기">+</button></div>
-    <p>판정에 SLOW가 자주 뜨면 +, FAST가 자주 뜨면 −로 맞춰요. 블루투스 이어폰은 보통 +100ms 이상이에요.</p>
+    <input type="range" id="ofr" min="-500" max="500" step="5" value="0" aria-label="싱크 (ms)">
+    <p>소리가 노트보다 먼저 들리면 −, 늦게 들리면 +로 옮겨요. 블루투스는 기기마다 차이가 커서 아래 자동 싱크를 먼저 해 보세요.</p>
     <div class="stp"><span>맞힐 때 소리 (챱)</span><button type="button" class="plain" id="hsb">보통</button></div>
     <div class="cal">
-      <p>자동 싱크: 시작을 누르면 박자 소리가 8번 나요. 소리에 맞춰 아래 칸을 8번 누르세요.</p>
+      <p>자동 싱크: 시작을 누르면 "삑" 소리가 12번 나요. 들릴 때마다 아래 칸을 누르세요. 처음 3번은 연습이라 계산에서 빼요.</p>
       <button type="button" class="pad" id="calb">싱크 맞추기 시작</button>
       <p class="msg" id="calm" role="status"></p>
     </div>
@@ -204,7 +205,7 @@ if(!Number.isFinite(sv.offset))sv.offset=0;
 if(![0,1,2,3].includes(sv.hs))sv.hs=2;
 if(!(sv.v>=2)){sv.offset=0;sv.v=2}
 if(!(sv.v>=3)){if(sv.hs===1)sv.hs=2;sv.v=3}
-const VER='12.07-4';
+const VER='12.07-5';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(sv))}catch(e){}}
 const cleared=i=>DIFFS.some(d=>{const b=sv.best[i+'-'+d.k];return b&&b.cl});
 const unlocked=i=>i===0||cleared(i-1);
@@ -392,7 +393,7 @@ function idleScene(stage){return{stage,now:0,combo:0,life:100,pressed:[0,0,0,0],
 let ac=null;const BUF={};
 function audio(){
  if(!ac){const A=window.AudioContext||window.webkitAudioContext;ac=new A({latencyHint:'interactive'});try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}}
- if(ac.state==='suspended'&&!(G&&G.state==='pause'))ac.resume();
+ if(ac.state!=='running'&&ac.state!=='closed')ac.resume();
  return ac;
 }
 async function loadSong(n,prog){
@@ -426,15 +427,16 @@ function newGame(stage,diff){
  const lanes=[[],[],[],[]];notes.forEach(n=>lanes[n.lane].push(n));
  const total=notes.length+notes.filter(n=>n.len).length;
  const lastEnd=Math.max(...notes.map(n=>n.t+n.len));
- return{stage,diff,D,song:st.song,ch,notes,lanes,ptr:[0,0,0,0],total,sumW:0,done:0,combo:0,maxCombo:0,cnt:{p:0,g:0,o:0,m:0},fast:0,slow:0,
+ return{stage,diff,D,song:st.song,ch,notes,lanes,ptr:[0,0,0,0],total,sumW:0,done:0,combo:0,maxCombo:0,cnt:{p:0,g:0,o:0,m:0},fast:0,slow:0,errs:[],buf:null,
   life:100,state:'load',pressed:[0,0,0,0],hitAt:[-9,-9,-9,-9],holding:[null,null,null,null],missAt:-9,lastJ:null,lastHit:-9,glowC:'127,211,255',
   t0:0,src:null,gain:null,endT:Math.min(ch.dur,lastEnd+2.2),now:-LEAD,P:60/ch.bpm,pauseAt:0,failAt:0};
 }
-function startAudio(buf){
- const a=audio();G.src=a.createBufferSource();G.src.buffer=buf;G.gain=a.createGain();G.gain.gain.value=.63;
- G.src.connect(G.gain).connect(a.destination);G.t0=a.currentTime+LEAD;G.src.start(G.t0);
- CLK.set=false;syncClock();G.state='play';
+/* 노래를 pos초 위치부터 lead초 뒤에 튼다 (pos가 음수면 그만큼 쉬었다가 처음부터) */
+function playFrom(pos,lead){
+ const a=audio(),s=a.createBufferSource(),gn=a.createGain();s.buffer=G.buf;gn.gain.value=.63;s.connect(gn).connect(a.destination);
+ const T=a.currentTime+lead;G.t0=T-pos;if(pos>=0)s.start(T,pos);else s.start(T-pos,0);G.src=s;G.gain=gn;CLK.set=false;syncClock();
 }
+function startAudio(buf){G.buf=buf;playFrom(-LEAD,0);G.state='play'}
 function stopAudio(fade){
  if(!G||!G.src)return;const s=G.src,g=G.gain;G.src=null;
  try{if(fade&&ac){g.gain.setTargetAtTime(0,ac.currentTime,.15);s.stop(ac.currentTime+.8)}else s.stop()}catch(e){}
@@ -454,7 +456,7 @@ function hitSound(k){
 function judge(k,lane,d){
  const g=G;g.cnt[k]++;g.done++;g.sumW+=JW[k];
  if(k==='m'){g.combo=0;g.missAt=g.now;g.life=Math.max(0,g.life-g.D.miss)}
- else{g.combo++;if(g.combo>g.maxCombo)g.maxCombo=g.combo;g.life=Math.min(100,g.life+(k==='p'?.6:k==='g'?.3:-1.5));if(k!=='p'&&d!==undefined){if(d<0)g.fast++;else g.slow++}}
+ else{g.combo++;if(g.combo>g.maxCombo)g.maxCombo=g.combo;g.life=Math.min(100,g.life+(k==='p'?.6:k==='g'?.3:-1.5));if(k!=='p'&&d!==undefined){if(d<0)g.fast++;else g.slow++}if(d!==undefined)g.errs.push(d)}
  g.lastJ={k,at:g.now,lane,fs:k==='g'||k==='o'?(d<0?'FAST':'SLOW'):''};
  if(k!=='m'){g.hitAt[lane]=g.now;g.lastHit=g.now;g.glowC=LANEC[lane]==='#7fd3ff'?'127,211,255':'255,127,176';FX.push({lane,at:g.now,k})}
  if(g.life<=0&&g.state==='play')fail();
@@ -588,16 +590,16 @@ function act(a){
  else if(a==='next'&&G){const n=G.stage+1;if(n<STAGES.length&&unlocked(n))startSong(n,G.diff)}
 }
 function pauseGame(){
- if(!G||G.state!=='play')return;G.state='pause';G.pauseAt=G.now;if(ac)ac.suspend();
+ if(!G||G.state!=='play')return;G.state='pause';G.pauseAt=G.now;stopAudio();
  for(let l=0;l<4;l++){if(G.holding[l]){const n=G.holding[l];G.holding[l]=null;if(!n.tail){n.tail=1;judge(G.now>=n.t+n.len-.12?'p':'m',l)}}G.pressed[l]=0}PRESS.fill(0);
  setOv(`<h3>일시정지</h3><p>${STAGES[G.stage].name} · ${DIFFS.find(d=>d.k===G.diff).n} · 노트 속도 ${sv.spd.toFixed(1)}배</p><div class="row"><button class="big" type="button" data-a="resume">계속하기</button><button class="big alt" type="button" data-a="retry">처음부터</button><button class="big alt" type="button" data-a="menu">곡 고르기</button><button class="big alt" type="button" data-a="set">설정</button></div>`);
 }
 let cdT=null;
 function resume(){
  if(!G||G.state!=='pause')return;let n=3;
- const step=()=>{if(!G||G.state!=='pause')return;if(n===0){setOv(null);const g=G,go=()=>{if(G!==g||g.state!=='pause')return;CLK.set=false;g.state='play';field.focus({preventScroll:true})};if(ac&&ac.state!=='running')ac.resume().then(go,go);else go();return}setOv(`<h3>${n}</h3><p>손가락을 준비하세요</p>`);n--;cdT=setTimeout(step,650)};step();
+ const step=()=>{if(!G||G.state!=='pause')return;if(n===0){setOv(null);const g=G;playFrom(g.pauseAt,.05);g.state='play';field.focus({preventScroll:true});return}setOv(`<h3>${n}</h3><p>손가락을 준비하세요</p>`);n--;cdT=setTimeout(step,650)};step();
 }
-function quit(){loadTok++;clearTimeout(cdT);if(G){stopAudio();if(G.state==='pause'&&ac)ac.resume();G=null}setOv(null);res.hidden=true;renderMenu();show('menu');const b=menu.querySelector('.diff');if(b)b.focus()}
+function quit(){loadTok++;clearTimeout(cdT);if(G){stopAudio();G=null}setOv(null);res.hidden=true;renderMenu();show('menu');const b=menu.querySelector('.diff');if(b)b.focus()}
 $('#pause').addEventListener('click',pauseGame);$('#pause2').addEventListener('click',pauseGame);$('#quit').addEventListener('click',quit);
 /* ---------- 결과 ---------- */
 function showResult(ok){
@@ -608,17 +610,21 @@ function showResult(ok){
  save();
  const nextOpen=g.stage+1<STAGES.length&&unlocked(g.stage+1),newOpen=nextOpen&&!wasOpen;
  const D=DIFFS.find(d=>d.k===g.diff);
+ const E=g.errs.slice().sort((a,b)=>a-b),adj=E.length>=30?Math.round(E[E.length>>1]/5)*5:0;
  rbox.innerHTML=`<div class="rtop"><div class="rank${ok?'':' f'}">${rank}</div><div><h3 id="rt">${STAGES[g.stage].name} · ${D.n}</h3><p class="sub">${ok?(ap?'올 퍼펙트!':fc?'풀 콤보!':'클리어!'):`체력이 바닥났어요 · ${Math.round(Math.min(1,g.failAt/g.endT)*100)}% 지점`}</p></div></div>
  <div class="rline"><span>점수</span><span>${score.toLocaleString('ko-KR')}${ok&&rec&&score>0?'<span class="badge">신기록</span>':''}</span></div>
  <div class="rline"><span>정확도</span><span>${acc.toFixed(2)}%</span></div>
  <div class="rline"><span>최대 콤보</span><span>${g.maxCombo}</span></div>
  <div class="rgrid"><div>PERFECT<b>${g.cnt.p}</b></div><div>GREAT<b>${g.cnt.g}</b></div><div>GOOD<b>${g.cnt.o}</b></div><div>MISS<b>${g.cnt.m}</b></div></div>
- <p class="sub">빨리 누름 ${g.fast} · 늦게 누름 ${g.slow}${Math.abs(g.fast-g.slow)>20?` · ${g.fast>g.slow?'조금 빨라요. 싱크를 −로':'조금 늦어요. 싱크를 +로'} 맞춰 보세요`:''}</p>
+ <p class="sub">빨리 누름 ${g.fast} · 늦게 누름 ${g.slow}</p>
+ ${Math.abs(adj)>=15?`<p class="sub">이번 판은 평균 ${Math.abs(adj)}ms ${adj<0?'빨리':'늦게'} 눌렀어요. 아래 버튼을 누르면 다음 판부터 맞춰져요.</p><div class="row"><button class="big alt" type="button" data-a="sync" data-v="${adj}">싱크 ${adj>0?'+':''}${adj}ms 적용</button></div>`:''}
  ${newOpen?`<p class="sub" style="color:#c8384e">새 무대 열림: ${STAGES[g.stage+1].name}</p>`:''}
  <div class="row"><button class="big" type="button" data-a="retry">다시 하기</button>${nextOpen?'<button class="big" type="button" data-a="next">다음 무대</button>':''}<button class="big alt" type="button" data-a="menu">곡 고르기</button></div>`;
  res.hidden=false;rbox.querySelector('button').focus();
 }
-rbox.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;res.hidden=true;act(b.dataset.a)});
+rbox.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.a==='sync'){sv.offset=Math.max(-500,Math.min(500,sv.offset+(+b.dataset.v)));save();b.textContent='적용됨 · 지금 싱크 '+(sv.offset>0?'+':'')+sv.offset+'ms';b.disabled=true;return}
+ res.hidden=true;act(b.dataset.a)});
 /* ---------- 입력 ---------- */
 const PRESS=[0,0,0,0];
 function down(l,ts){PRESS[l]++;if(PRESS[l]===1)press(l,ts)}
@@ -638,7 +644,7 @@ field.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.state==='play')pauseGame()});
 new ResizeObserver(()=>layout()).observe(field);
 /* ---------- 설정 ---------- */
-function setv(){$('#ver').textContent='버전 '+VER;const hb=$('#hsb');hb.textContent=['꺼짐','작게','보통','크게'][sv.hs];hb.setAttribute('aria-label','맞힐 때 소리 크기: '+hb.textContent);$('#spv').textContent=sv.spd.toFixed(1)+'배';$('#spr').value=sv.spd;$('#ofv').textContent=(sv.offset>0?'+':'')+sv.offset+'ms'}
+function setv(){$('#ver').textContent='버전 '+VER;const hb=$('#hsb');hb.textContent=['꺼짐','작게','보통','크게'][sv.hs];hb.setAttribute('aria-label','맞힐 때 소리 크기: '+hb.textContent);$('#spv').textContent=sv.spd.toFixed(1)+'배';$('#spr').value=sv.spd;$('#ofr').value=sv.offset;$('#ofv').textContent=(sv.offset>0?'+':'')+sv.offset+'ms'}
 function openSheet(){if(G&&G.state==='play')pauseGame();setv();$('#calm').textContent='';sheet.hidden=false;$('#spm').focus()}
 function closeSheet(){sheet.hidden=true;calStop();const b=!ov.hidden&&ov.querySelector('button');(b&&b.offsetParent?b:$('#setb')).focus()}
 $('#setb').addEventListener('click',openSheet);$('#sclose').addEventListener('click',closeSheet);sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
@@ -647,20 +653,23 @@ const setSpd=v=>{sv.spd=Math.min(3,Math.max(.5,Math.round(v*10)/10));save();setv
 $('#spm').addEventListener('click',()=>setSpd(sv.spd-.1));
 $('#spr').addEventListener('input',e=>setSpd(+e.target.value));
 $('#spp').addEventListener('click',()=>setSpd(sv.spd+.1));
-$('#ofm').addEventListener('click',()=>{sv.offset=Math.max(-300,sv.offset-10);save();setv()});
-$('#ofp').addEventListener('click',()=>{sv.offset=Math.min(300,sv.offset+10);save();setv()});
+const setOff=v=>{sv.offset=Math.max(-500,Math.min(500,Math.round(v)));save();setv()};
+$('#ofm').addEventListener('click',()=>setOff(sv.offset-10));
+$('#ofr').addEventListener('input',e=>setOff(+e.target.value));
+$('#ofp').addEventListener('click',()=>setOff(sv.offset+10));
 /* 자동 싱크: 박자 소리 8번에 맞춰 누르기 */
 let CAL=null;const calb=$('#calb'),calm=$('#calm');
+const CN=12,CI=.8;
 function calStop(){if(CAL){clearTimeout(CAL.to);CAL=null}calb.textContent='싱크 맞추기 시작'}
 function calTap(ts){
- if(!CAL){const a=audio();CAL={clicks:[],taps:[],to:0};const t0=a.currentTime+.8;for(let i=0;i<8;i++){const t=t0+i*.6,o=a.createOscillator(),g=a.createGain();o.frequency.value=i%4?880:1320;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.003);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.1);CAL.clicks.push(t)}
-  CAL.to=setTimeout(calDone,(.8+8*.6+.8)*1000);calb.textContent='소리에 맞춰 여기를 누르기 0/8';calm.textContent='';return}
- syncClock();const c=ctxAt(ts);let best=1e9;for(const k of CAL.clicks)if(Math.abs(c-k)<Math.abs(best))best=c-k;
- if(Math.abs(best)<.3)CAL.taps.push(best);calb.textContent=`소리에 맞춰 여기를 누르기 ${CAL.taps.length}/8`;if(CAL.taps.length>=8){clearTimeout(CAL.to);calDone()}
+ if(!CAL){const a=audio();CAL={clicks:[],taps:[],to:0};const t0=a.currentTime+1;for(let i=0;i<CN;i++){const t=t0+i*CI,o=a.createOscillator(),g=a.createGain();o.frequency.value=i%4?880:1320;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.35,t+.003);g.gain.exponentialRampToValueAtTime(.001,t+.08);o.connect(g).connect(a.destination);o.start(t);o.stop(t+.1);CAL.clicks.push(t)}
+  CAL.to=setTimeout(calDone,(1+CN*CI+.8)*1000);calb.textContent=`소리가 들릴 때마다 여기를 누르기 0/${CN}`;calm.textContent='';return}
+ syncClock();const c=ctxAt(ts);let best=1e9,bi=-1;CAL.clicks.forEach((k,i)=>{if(Math.abs(c-k)<Math.abs(best)){best=c-k;bi=i}});
+ if(Math.abs(best)<CI/2&&!CAL.taps.some(x=>x.i===bi))CAL.taps.push({i:bi,d:best});calb.textContent=`소리가 들릴 때마다 여기를 누르기 ${CAL.taps.length}/${CN}`;if(bi===CN-1&&CAL.taps.length){clearTimeout(CAL.to);CAL.to=setTimeout(calDone,400)}
 }
-function calDone(){if(!CAL)return;const t=CAL.taps.slice(2).sort((a,b)=>a-b);calStop();
- if(t.length<4){calm.textContent='누른 횟수가 부족해요. 다시 해 볼까요?';return}
- const m=t[t.length>>1];sv.offset=Math.max(-300,Math.min(300,Math.round(m*1000/5)*5));save();setv();calm.textContent=`싱크를 ${(sv.offset>0?'+':'')+sv.offset}ms로 맞췄어요.`}
+function calDone(){if(!CAL)return;const t=CAL.taps.filter(x=>x.i>=3).map(x=>x.d).sort((a,b)=>a-b);calStop();
+ if(t.length<5){calm.textContent='누른 횟수가 부족해요. 다시 해 볼까요?';return}
+ const m=t[t.length>>1];sv.offset=Math.max(-500,Math.min(500,Math.round(m*1000/5)*5));save();setv();calm.textContent=`싱크를 ${(sv.offset>0?'+':'')+sv.offset}ms로 맞췄어요.`}
 calb.addEventListener('pointerdown',e=>{e.preventDefault();calTap(e.timeStamp)});
 calb.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();calTap(e.timeStamp)}});
 /* ---------- 매 프레임 ---------- */
