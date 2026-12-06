@@ -159,6 +159,7 @@ body.playing .play{height:calc(100svh - 16px)}
     <div class="stp"><span>노트 속도</span><button type="button" id="spm" aria-label="노트 속도 낮추기">−</button><output id="spv">3.0</output><button type="button" id="spp" aria-label="노트 속도 높이기">+</button></div>
     <div class="stp"><span>싱크 (판정 시점)</span><button type="button" id="ofm" aria-label="싱크 10ms 앞당기기">−</button><output id="ofv">0ms</output><button type="button" id="ofp" aria-label="싱크 10ms 늦추기">+</button></div>
     <p>판정에 SLOW가 자주 뜨면 +, FAST가 자주 뜨면 −로 맞춰요. 블루투스 이어폰은 보통 +100ms 이상이에요.</p>
+    <div class="stp"><span>맞힐 때 소리 (챱)</span><button type="button" class="plain" id="hsb" aria-pressed="true">켜짐</button></div>
     <div class="cal">
       <p>자동 싱크: 시작을 누르면 박자 소리가 8번 나요. 소리에 맞춰 아래 칸을 8번 누르세요.</p>
       <button type="button" class="pad" id="calb">싱크 맞추기 시작</button>
@@ -194,6 +195,7 @@ let sv=load()||{};
 if(!sv.best||typeof sv.best!=='object')sv.best={};
 if(!(sv.speed>=1&&sv.speed<=6))sv.speed=3;
 if(!Number.isFinite(sv.offset))sv.offset=0;
+if(sv.hs!==0&&sv.hs!==1)sv.hs=1;
 function save(){try{localStorage.setItem(KEY,JSON.stringify(sv))}catch(e){}}
 const cleared=i=>DIFFS.some(d=>{const b=sv.best[i+'-'+d.k];return b&&b.cl});
 const unlocked=i=>i===0||cleared(i-1);
@@ -428,6 +430,17 @@ function stopAudio(fade){
  if(!G||!G.src)return;const s=G.src,g=G.gain;G.src=null;
  try{if(fade&&ac){g.gain.setTargetAtTime(0,ac.currentTime,.15);s.stop(ac.currentTime+.8)}else s.stop()}catch(e){}
 }
+/* 맞힘 소리 "챱": 짧은 고음 잡음 + 살짝 톡 하는 울림 (파일 없이 즉석에서 만듦) */
+let HSN=null;
+function hitSound(k){
+ if(!ac||!sv.hs||ac.state!=='running')return;const a=ac,t=a.currentTime;
+ if(!HSN){const n=Math.floor(a.sampleRate*.09);HSN=a.createBuffer(1,n,a.sampleRate);const d=HSN.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2)}
+ const s=a.createBufferSource();s.buffer=HSN;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=k==='o'?2000:3400;bp.Q.value=.8;
+ const g=a.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.002);g.gain.exponentialRampToValueAtTime(.001,t+.065);
+ s.connect(bp).connect(g).connect(a.destination);s.start(t);s.stop(t+.09);
+ const o=a.createOscillator(),og=a.createGain();o.type='triangle';o.frequency.setValueAtTime(330,t);o.frequency.exponentialRampToValueAtTime(140,t+.04);
+ og.gain.setValueAtTime(.0001,t);og.gain.exponentialRampToValueAtTime(.22,t+.002);og.gain.exponentialRampToValueAtTime(.001,t+.05);o.connect(og).connect(a.destination);o.start(t);o.stop(t+.06);
+}
 /* 판정 */
 function judge(k,lane,d){
  const g=G;g.cnt[k]++;g.done++;g.sumW+=JW[k];
@@ -446,7 +459,7 @@ function press(lane,ts){
  if(d<-WIN.early)return;
  if(d<-WIN.o){n.j=1;judge('m',lane);if(n.len){n.tail=1;judge('m',lane)}return}
  if(d>WIN.o)return;
- const a=Math.abs(d),k=a<=WIN.p?'p':a<=WIN.g?'g':'o';n.j=1;judge(k,lane,d);
+ const a=Math.abs(d),k=a<=WIN.p?'p':a<=WIN.g?'g':'o';n.j=1;hitSound(k);judge(k,lane,d);
  if(n.len)G.holding[lane]=n;
 }
 function release(lane,ts){
@@ -618,10 +631,11 @@ field.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.state==='play')pauseGame()});
 new ResizeObserver(()=>layout()).observe(field);
 /* ---------- 설정 ---------- */
-function setv(){$('#spv').textContent=sv.speed.toFixed(1);$('#ofv').textContent=(sv.offset>0?'+':'')+sv.offset+'ms'}
+function setv(){const hb=$('#hsb');hb.textContent=sv.hs?'켜짐':'꺼짐';hb.setAttribute('aria-pressed',sv.hs?'true':'false');$('#spv').textContent=sv.speed.toFixed(1);$('#ofv').textContent=(sv.offset>0?'+':'')+sv.offset+'ms'}
 function openSheet(){if(G&&G.state==='play')pauseGame();setv();$('#calm').textContent='';sheet.hidden=false;$('#spm').focus()}
 function closeSheet(){sheet.hidden=true;calStop();const b=!ov.hidden&&ov.querySelector('button');(b&&b.offsetParent?b:$('#setb')).focus()}
 $('#setb').addEventListener('click',openSheet);$('#sclose').addEventListener('click',closeSheet);sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
+$('#hsb').addEventListener('click',()=>{sv.hs=sv.hs?0:1;save();setv();if(sv.hs){const a=audio();if(a.state==='running')hitSound('p')}});
 $('#spm').addEventListener('click',()=>{sv.speed=Math.max(1,+(sv.speed-.5).toFixed(1));save();setv()});
 $('#spp').addEventListener('click',()=>{sv.speed=Math.min(6,+(sv.speed+.5).toFixed(1));save();setv()});
 $('#ofm').addEventListener('click',()=>{sv.offset=Math.max(-300,sv.offset-10);save();setv()});
