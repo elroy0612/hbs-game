@@ -163,7 +163,7 @@ body.playing .play{height:calc(100svh - 16px)}
     <p>1배가 기본 속도예요. 빠를수록 노트 간격이 넓어지고, 느릴수록 미리 오래 보여요. 최대 3배.</p>
     <div class="stp"><span>싱크 (판정 시점)</span><button type="button" id="ofm" aria-label="싱크 10ms 앞당기기">−</button><output id="ofv">0ms</output><button type="button" id="ofp" aria-label="싱크 10ms 늦추기">+</button></div>
     <p>판정에 SLOW가 자주 뜨면 +, FAST가 자주 뜨면 −로 맞춰요. 블루투스 이어폰은 보통 +100ms 이상이에요.</p>
-    <div class="stp"><span>맞힐 때 소리 (챱)</span><button type="button" class="plain" id="hsb" aria-pressed="true">켜짐</button></div>
+    <div class="stp"><span>맞힐 때 소리 (챱)</span><button type="button" class="plain" id="hsb">보통</button></div>
     <div class="cal">
       <p>자동 싱크: 시작을 누르면 박자 소리가 8번 나요. 소리에 맞춰 아래 칸을 8번 누르세요.</p>
       <button type="button" class="pad" id="calb">싱크 맞추기 시작</button>
@@ -201,9 +201,10 @@ if(!sv.best||typeof sv.best!=='object')sv.best={};
 if(!(sv.spd>=.5&&sv.spd<=3))sv.spd=sv.speed>=1&&sv.speed<=6?Math.min(3,Math.max(.5,Math.round(sv.speed/3*10)/10)):1;
 delete sv.speed;
 if(!Number.isFinite(sv.offset))sv.offset=0;
-if(sv.hs!==0&&sv.hs!==1)sv.hs=1;
+if(![0,1,2,3].includes(sv.hs))sv.hs=2;
 if(!(sv.v>=2)){sv.offset=0;sv.v=2}
-const VER='12.07-3';
+if(!(sv.v>=3)){if(sv.hs===1)sv.hs=2;sv.v=3}
+const VER='12.07-4';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(sv))}catch(e){}}
 const cleared=i=>DIFFS.some(d=>{const b=sv.best[i+'-'+d.k];return b&&b.cl});
 const unlocked=i=>i===0||cleared(i-1);
@@ -446,7 +447,7 @@ function hitSound(k){
  if(!ac||!sv.hs||ac.state!=='running')return;const a=ac,t=a.currentTime;if(!CLAP)CLAP=clapBuf(a);
  const s=a.createBufferSource();s.buffer=CLAP;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=k==='o'||k==='x'?1100:1500;bp.Q.value=.9;
  const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=5000;const hg=a.createGain();hg.gain.value=.35;
- const g=a.createGain();g.gain.value=k==='x'?.5:1.1;
+ const g=a.createGain();g.gain.value=([0,.4,.65,1.1][sv.hs]||0)*(k==='x'?.45:1);
  s.connect(bp).connect(g);s.connect(hp).connect(hg).connect(g);g.connect(a.destination);s.start(t);
 }
 /* 판정 */
@@ -637,11 +638,11 @@ field.addEventListener('contextmenu',e=>e.preventDefault());
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G&&G.state==='play')pauseGame()});
 new ResizeObserver(()=>layout()).observe(field);
 /* ---------- 설정 ---------- */
-function setv(){$('#ver').textContent='버전 '+VER;const hb=$('#hsb');hb.textContent=sv.hs?'켜짐':'꺼짐';hb.setAttribute('aria-pressed',sv.hs?'true':'false');$('#spv').textContent=sv.spd.toFixed(1)+'배';$('#spr').value=sv.spd;$('#ofv').textContent=(sv.offset>0?'+':'')+sv.offset+'ms'}
+function setv(){$('#ver').textContent='버전 '+VER;const hb=$('#hsb');hb.textContent=['꺼짐','작게','보통','크게'][sv.hs];hb.setAttribute('aria-label','맞힐 때 소리 크기: '+hb.textContent);$('#spv').textContent=sv.spd.toFixed(1)+'배';$('#spr').value=sv.spd;$('#ofv').textContent=(sv.offset>0?'+':'')+sv.offset+'ms'}
 function openSheet(){if(G&&G.state==='play')pauseGame();setv();$('#calm').textContent='';sheet.hidden=false;$('#spm').focus()}
 function closeSheet(){sheet.hidden=true;calStop();const b=!ov.hidden&&ov.querySelector('button');(b&&b.offsetParent?b:$('#setb')).focus()}
 $('#setb').addEventListener('click',openSheet);$('#sclose').addEventListener('click',closeSheet);sheet.addEventListener('click',e=>{if(e.target===sheet)closeSheet()});
-$('#hsb').addEventListener('click',()=>{sv.hs=sv.hs?0:1;save();setv();if(sv.hs){const a=audio();if(a.state==='running')hitSound('p')}});
+$('#hsb').addEventListener('click',()=>{sv.hs=(sv.hs+1)%4;save();setv();if(sv.hs){const a=audio();if(a.state==='running')hitSound('p')}});
 const setSpd=v=>{sv.spd=Math.min(3,Math.max(.5,Math.round(v*10)/10));save();setv()};
 $('#spm').addEventListener('click',()=>setSpd(sv.spd-.1));
 $('#spr').addEventListener('input',e=>setSpd(+e.target.value));
