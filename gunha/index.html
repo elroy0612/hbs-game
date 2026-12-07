@@ -263,7 +263,7 @@ const EN={
  drip:{n:'작은 누수',d:'메모리 누수에서 흘러나온 방울',hp:8,sp:26,dmg:4,xp:1,r:3},
  spag:{n:'스파게티 코드',d:'3분에 나오는 중간 보스. 얽히고설켜서 가끔 돌진해요',hp:900,sp:20,dmg:12,xp:40,r:12,boss:1},
  legacy:{n:'레거시 코드',d:'6분에 나오는 중간 보스. 아무도 못 건드려요. 버그를 낳아요',hp:2300,sp:18,dmg:20,xp:80,r:12,boss:1},
- err:{n:'런타임 에러',d:'10분에 나타나는 최종 보스. 체력이 줄수록 화나서 유도탄, 나선 탄막, 경고선 레이저까지 써요',hp:12000,sp:26,dmg:22,xp:0,r:16,boss:2}
+ err:{n:'런타임 에러',d:'10분에 나타나는 최종 보스. 체력이 줄수록 화나서 유도탄, 나선 탄막, 경고선 레이저까지 써요',hp:20000,sp:26,dmg:22,xp:0,r:16,boss:2}
 };
 const EK=Object.keys(EN);
 /* 분마다 나오는 버그 (i: 몇 초마다, w: 비율) */
@@ -501,9 +501,9 @@ function update(dt){
 /* 최종 보스: 체력에 따라 3단계 */
 function shoot(x,y,a,v,dmg,o){G.eb.push(Object.assign({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:6,dmg,c:'#ff5a5a'},o||{}))}
 function bossErr(e,dt,dx,dy){
- e.age=(e.age||0)+dt;const g=G,ph=e.hp>e.max*.66?0:e.hp>e.max*.33?1:2,hd=1+Math.max(0,e.age-120)/150,D=e.dmg,aim=Math.atan2(dy,dx);
+ e.age=(e.age||0)+dt;const g=G,ph=e.hp>e.max*.66?0:e.hp>e.max*.33?1:2,hd=1+Math.max(0,e.age-240)/150,D=e.dmg,aim=Math.atan2(dy,dx);
  e.pht=(e.pht||0)+dt;if(e.inv>0)e.inv-=dt;
- if(e.age>=120&&!e.rage){e.rage=1;if(!g.demo){SFX.boss();showBanner('boss','런타임 에러가 폭주한다!','오래 끌수록 탄막이 점점 빨라져요',2200);say('런타임 에러가 폭주해요. 오래 끌수록 빨라져요')}}
+ if(e.age>=240&&!e.rage){e.rage=1;if(!g.demo){SFX.boss();showBanner('boss','런타임 에러가 폭주한다!','오래 끌수록 탄막이 점점 빨라져요',2200);say('런타임 에러가 폭주해요. 오래 끌수록 빨라져요')}}
  if(ph!==e.ph){if(e.ph!==undefined&&!g.demo){g.eb.length=0;g.lz.length=0;g.flash=RM?0:.5;g.shake=RM?0:.4;SFX.boss();
    if(ph===1){showBanner('boss','런타임 에러가 화났다!','유도탄과 나선 탄막이 나와요',2200);say('런타임 에러가 화났어요. 유도탄과 나선 탄막')}
    else{showBanner('boss','치명적 오류!','빨간 경고선이 뜨면 바로 비켜요',2200);say('치명적 오류. 경고선이 뜨면 비키세요')}}
