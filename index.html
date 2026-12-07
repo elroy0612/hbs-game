@@ -28,7 +28,7 @@ main>.game{flex:0 0 calc((100% - 44px)/3)}
 .game:active{transform:translateY(3px);box-shadow:0 2px 0 #120c18}
 .game:focus-visible{outline:3px solid #7fd3ff;outline-offset:3px}
 .shot{background:var(--c);padding:12px;border-bottom:3px solid var(--ink)}
-.shot img{display:block;width:100%;aspect-ratio:16/10;image-rendering:crisp-edges;image-rendering:pixelated;border:3px solid var(--ink)}
+.shot img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;image-rendering:crisp-edges;image-rendering:pixelated;border:3px solid var(--ink)}
 .txt{flex:1;display:flex;flex-direction:column;gap:4px;padding:12px 16px 16px}
 .txt h2{margin:0;font:22px/1.2 Galmuri14,Galmuri11,sans-serif;font-weight:normal;word-break:keep-all}
 @media(max-width:1100px){.txt h2{font-size:26px}}
@@ -43,6 +43,7 @@ main>.game{flex:0 0 calc((100% - 44px)/3)}
 .r{--c:#221c3a;--c2:#c8386e}
 .k{--c:#14302c;--c2:#b8560f}
 .g{--c:#2e3038;--c2:#6f4bc4}
+.n{--c:#0d1117;--c2:#1a7f37}
 footer{padding-bottom:24px;color:#a998b8;font-size:13px}
 @media(prefers-reduced-motion:reduce){.game:hover,.game:active{transform:none}}
 </style>
@@ -50,7 +51,7 @@ footer{padding-bottom:24px;color:#a998b8;font-size:13px}
 <body>
 <header>
   <h1>우리끼리 오락실</h1>
-  <p>친구들로 만든 도트 게임 일곱 개. 하고 싶은 걸 골라요.</p>
+  <p>친구들로 만든 도트 게임 여덟 개. 하고 싶은 걸 골라요.</p>
 </header>
 <main>
   <a class="game b" href="beomsu/">
@@ -123,6 +124,16 @@ footer{padding-bottom:24px;color:#a998b8;font-size:13px}
       <span class="go" id="go-g">하러 가기</span>
     </span>
   </a>
+  <a class="game n" href="gunha/">
+    <span class="shot"><img src="gunha/cover.png" alt="모니터 속 건하 주위를 중괄호가 돌며 사방에서 몰려오는 버그, 오타, 무한 루프들을 막고, 구석에서 런타임 에러 창이 노려보는 도트 그림"></span>
+    <span class="txt">
+      <span class="tag">액션 · 10분 버티기</span>
+      <h2>건하의 버그 서바이벌</h2>
+      <p>모니터 속에 갇힌 건하. 개발 도구를 모아 버그 떼를 10분 버티고 런타임 에러를 고쳐라</p>
+      <span class="save" id="sv-n"></span>
+      <span class="go" id="go-n">하러 가기</span>
+    </span>
+  </a>
 </main>
 <footer>진행 상황은 게임마다 이 기기의 브라우저에 따로 저장돼요.</footer>
 <script>
@@ -147,6 +158,8 @@ if(k&&k.v===2&&(k.best||k.L)){const FM=[[0,'뚱보'],[3,'헉헉'],[6,'작심'],[
  document.getElementById('sv-k').textContent='지금 +'+(k.L|0)+' '+nm+' 성진 · 최고 +'+(k.best|0)+(k.reb?' · 환생 '+k.reb:'');document.getElementById('go-k').textContent='이어 하기'}
 const gd=get('gjd-v1');
 if(gd&&gd.v===1&&gd.stars){let n=0,sg=0;for(let i=0;i<6;i++){const v=gd.stars[i]|0;if(v){n++;sg+=v}}if(n||gd.inf){document.getElementById('sv-g').textContent=n+'/6쪽 · ★ '+sg+'/18'+(gd.inf?' · 끝없는 '+gd.inf+'웨이브':'');document.getElementById('go-g').textContent='이어 하기'}}
+const gh=get('ghb-v1');
+if(gh&&gh.v===1&&gh.stats&&gh.stats.runs){const t=gh.best&&gh.best.t|0;document.getElementById('sv-n').textContent=(gh.clears?'클리어 '+gh.clears+'번'+(gh.hardClears?' (야근 '+gh.hardClears+')':''):'최고 '+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')+' 버팀')+' · 최고 Lv '+(gh.best.lv|0);document.getElementById('go-n').textContent='이어 하기'}
 if(p.length){document.getElementById('sv-s').textContent=p.join(' · ');if(s&&s.mode!=='start')document.getElementById('go-s').textContent='이어 하기'}
 }
 </script>
