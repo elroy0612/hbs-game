@@ -216,7 +216,7 @@ button{font:inherit;color:inherit}
 const $=s=>document.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(/github.io$/.test(location.hostname))$('#back').hidden=false;
-const VER='12.07-5',K='#141622',RUN=600,MAXE=260;
+const VER='12.07-6',K='#141622',RUN=600,MAXE=260;
 
 /* ---------- 개발 도구 (자동 공격) : Lv 1~9, Lv 10은 각성 (한 판에 하나만) ---------- */
 const WP={
@@ -461,7 +461,7 @@ function update(dt){
   let sp=e.sp;if(e.slow>0){e.slow-=dt;sp*=e.boss?.75:.5}
   if(e.k==='loop'){if(e.dash>0){e.dash-=dt;e.x+=e.dx*sp*3.2*dt;e.y+=e.dy*sp*3.2*dt}else if(e.t>2.6&&d<110){e.t=0;e.dash=.55;e.dx=dx/d;e.dy=dy/d}else{e.x+=dx/d*sp*.7*dt;e.y+=dy/d*sp*.7*dt}}
   else if(e.k==='spag'){if(e.dash>0){e.dash-=dt;e.x+=e.dx*sp*2.2*dt;e.y+=e.dy*sp*2.2*dt}else{if(e.t>4){e.t=0;e.dash=.8;e.dx=dx/d;e.dy=dy/d}e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt}}
-  else if(e.k==='warn'){const want=d>70?1:d<55?-.6:0;e.x+=dx/d*sp*want*dt;e.y+=dy/d*sp*want*dt;if(e.t>3&&d<150){e.t=0;g.eb.push({x:e.x,y:e.y,vx:dx/d*48,vy:dy/d*48,life:4,dmg:e.dmg,c:'#ff5a5a'})}}
+  else if(e.k==='warn'){const want=d>70?1:d<55?-.6:0;e.x+=dx/d*sp*want*dt;e.y+=dy/d*sp*want*dt;if(e.t>3&&d<150){e.t=0;g.eb.push({x:e.x,y:e.y,vx:dx/d*48,vy:dy/d*48,life:4,dmg:e.dmg,c:'#c58cff'})}}
   else{e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt}
   if(e.k==='legacy'&&e.t>5){e.t=0;for(let i=0;i<3;i++){const a=i/3*Math.PI*2;spawnE('bug',e.x+Math.cos(a)*16,e.y+Math.sin(a)*16)}}
   if(e.k==='err'){bossErr(e,dt,dx,dy);if(e.t>8){e.t=0;if(!e.ph)for(let i=0;i<4;i++){const a=i/4*Math.PI*2;spawnE(i%2?'typo':'bug',e.x+Math.cos(a)*24,e.y+Math.sin(a)*24)}}}
@@ -499,7 +499,7 @@ function update(dt){
  if(g.demo&&g.pend>0){g.pend=0;const c=choices();if(c[0])apply(c[0])}
 }
 /* 최종 보스: 체력에 따라 3단계 */
-function shoot(x,y,a,v,dmg,o){G.eb.push(Object.assign({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:6,dmg,c:'#ff5a5a'},o||{}))}
+function shoot(x,y,a,v,dmg,o){G.eb.push(Object.assign({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:6,dmg,c:'#c58cff'},o||{}))}
 function bossErr(e,dt,dx,dy){
  e.age=(e.age||0)+dt;const g=G,ph=e.hp>e.max*.66?0:e.hp>e.max*.33?1:2,hd=1+Math.max(0,e.age-240)/150,D=e.dmg,aim=Math.atan2(dy,dx);
  e.pht=(e.pht||0)+dt;if(e.inv>0)e.inv-=dt;
@@ -524,7 +524,7 @@ function bossErr(e,dt,dx,dy){
   // 경고선 레이저: 0.9초 동안 점선 → 레이저
   e.te-=dt;if(e.te<=0){e.te=3.5/hd;for(const o of[-.5,0,.5])g.lz.push({x:e.x,y:e.y,a:aim+o,t:-.9,len:280,w:9,dmg:D*1.2,hit:false})}
   // 순간이동
-  e.tp-=dt;if(e.tp<=0&&!g.lz.length){e.tp=5;const a=Math.random()*Math.PI*2;for(let i=0;i<10&&!RM;i++)g.fx.push({k:'bit',x:e.x,y:e.y,vx:(Math.random()-.5)*120,vy:(Math.random()-.5)*120,life:.3,c:'#ff5a5a'});e.x=g.p.x+Math.cos(a)*95;e.y=g.p.y+Math.sin(a)*70}}
+  e.tp-=dt;if(e.tp<=0&&!g.lz.length){e.tp=5;const a=Math.random()*Math.PI*2;for(let i=0;i<10&&!RM;i++)g.fx.push({k:'bit',x:e.x,y:e.y,vx:(Math.random()-.5)*120,vy:(Math.random()-.5)*120,life:.3,c:'#b36bff'});e.x=g.p.x+Math.cos(a)*95;e.y=g.p.y+Math.sin(a)*70}}
 }
 function updFx(dt){const g=G;for(const f of g.fx){f.life-=dt;if(f.k==='num')f.y-=18*dt;else if(f.k==='bit'){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.92;f.vy*=.92}}if(g.fx.length>160)g.fx.splice(0,g.fx.length-160);g.fx=g.fx.filter(f=>f.life>0)}
 function nearest(maxd){let b=null,bd=maxd*maxd;const p=G.p;for(const e of G.en){if(e.dead)continue;const d=(e.x-p.x)**2+(e.y-p.y)**2;if(d<bd){bd=d;b=e}}return b}
@@ -642,12 +642,12 @@ function draw(now){
  if(g.w.orbit){const D=WP.orbit.lv[g.w.orbit-1],B=D.inner?BRACEG:BRACE;for(const [n,rr,a0]of orbRings(D,g.S.area,g.orbA))for(let i=0;i<n;i++){const a=a0+i/n*Math.PI*2;blit(B[i%2],p.x+Math.cos(a)*rr,p.y+Math.sin(a)*rr)}}
  for(const b of g.pr){if(b.k==='dbg'){const [x,y]=scr(b.x,b.y);R(x-2,y-2,5,5,K);R(x-1,y-1,3,3,b.home?'#ffcd38':'#ff5a5a');R(x,y-1,1,1,b.home?'#fff6c0':'#ffc0c0')}else{const f=b.t/b.T,x=b.x0+(b.x1-b.x0)*f,gy=b.y0+(b.y1-b.y0)*f,y=gy-Math.sin(f*Math.PI)*18,[sx1,sy1]=scr(x,y),[gx,gy2]=scr(x,gy);R(gx-2,gy2+2,5,1,'rgba(0,0,0,.35)');R(sx1-3,sy1-2,7,6,K);R(sx1-2,sy1-1,5,4,b.aw?'#ffcd38':'#fff3c4');R(sx1-1,sy1,3,1,b.aw?'#8a4b1f':'#c98f1a')}}
  for(const z of g.lz){const ca=Math.cos(z.a),sa=Math.sin(z.a);
-  if(z.t<0){const late=z.t>-.35,blink=!RM&&Math.floor(now*(late?18:8))%2===1;for(let i=8;i<z.len;i+=2){if(i%8>=5)continue;const [x,y]=scr(z.x+ca*i,z.y+sa*i);R(x-1,y-1,late?3:2,late?3:2,late?(blink?'#ff5a5a':'#ffffff'):(blink?'#ff9a9a':'#ff5a5a'))}}
-  else{const w=Math.max(2,Math.round(z.w*(1-z.t/.3)));for(let i=6;i<z.len;i+=2){const [x,y]=scr(z.x+ca*i,z.y+sa*i);R(x-(w>>1)-1,y-(w>>1)-1,w+2,w+2,'#ff5a5a')}for(let i=6;i<z.len;i+=2){const [x,y]=scr(z.x+ca*i,z.y+sa*i);R(x-(w>>2),y-(w>>2),Math.max(1,w>>1),Math.max(1,w>>1),'#fff0f0')}}}
+  if(z.t<0){const late=z.t>-.35,blink=!RM&&Math.floor(now*(late?18:8))%2===1;for(let i=8;i<z.len;i+=2){if(i%8>=5)continue;const [x,y]=scr(z.x+ca*i,z.y+sa*i);R(x-1,y-1,late?3:2,late?3:2,late?(blink?'#b36bff':'#ffffff'):(blink?'#e2b8ff':'#b36bff'))}}
+  else{const w=Math.max(2,Math.round(z.w*(1-z.t/.3)));for(let i=6;i<z.len;i+=2){const [x,y]=scr(z.x+ca*i,z.y+sa*i);R(x-(w>>1)-1,y-(w>>1)-1,w+2,w+2,'#b36bff')}for(let i=6;i<z.len;i+=2){const [x,y]=scr(z.x+ca*i,z.y+sa*i);R(x-(w>>2),y-(w>>2),Math.max(1,w>>1),Math.max(1,w>>1),'#f6ecff')}}}
  for(const b of g.eb){const [x,y]=scr(b.x,b.y);
-  if(b.k==='h'){for(const q of[.1,.05]){const [tx,ty]=scr(b.x-b.vx*q,b.y-b.vy*q);R(tx-1,ty-1,2,2,'#ff9a3c')}R(x-3,y-1,7,3,K);R(x-1,y-3,3,7,K);R(x-2,y,5,1,'#ff5a3c');R(x,y-2,1,5,'#ff5a3c');R(x-1,y-1,3,3,'#ff5a3c');R(x,y,1,1,'#fff')}
-  else if(b.k==='s'){R(x-2,y-2,5,5,K);R(x-1,y-1,3,3,'#ff5a9a');R(x,y,1,1,'#ffe0ee')}
-  else{R(x-2,y-3,4,7,K);R(x-1,y-2,2,3,b.c);R(x-1,y+2,2,1,b.c)}}
+  if(b.k==='h'){for(const q of[.1,.05]){const [tx,ty]=scr(b.x-b.vx*q,b.y-b.vy*q);R(tx-1,ty-1,2,2,'#e2b8ff')}R(x-3,y-1,7,3,K);R(x-1,y-3,3,7,K);R(x-2,y,5,1,'#c58cff');R(x,y-2,1,5,'#c58cff');R(x-1,y-1,3,3,'#c58cff');R(x,y,1,1,'#fff')}
+  else if(b.k==='s'){R(x-2,y-2,5,5,K);R(x-1,y-1,3,3,'#e07bff');R(x,y,1,1,'#ffffff')}
+  else{R(x-2,y-3,4,7,K);R(x-1,y-2,2,3,b.c);R(x-1,y+2,2,1,b.c);R(x-1,y-2,1,1,'#ffffff')}}
  for(const f of g.fx){
   if(f.k==='num'){const [x,y]=scr(f.x,f.y);num(f.s,x,y,f.c||'#ffffff')}
   else if(f.k==='bit'){const [x,y]=scr(f.x,f.y);R(x,y,2,2,f.c)}
