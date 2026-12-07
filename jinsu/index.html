@@ -164,7 +164,7 @@ body.playing .play{height:calc(100svh - 16px)}
     <div class="stp"><span>싱크 (판정 시점)</span><button type="button" id="ofm" aria-label="싱크 10ms 앞당기기">−</button><output id="ofv">0ms</output><button type="button" id="ofp" aria-label="싱크 10ms 늦추기">+</button></div>
     <input type="range" id="ofr" min="-500" max="500" step="5" value="0" aria-label="싱크 (ms)">
     <p>소리가 노트보다 먼저 들리면 −, 늦게 들리면 +로 옮겨요. 블루투스는 기기마다 차이가 커서 아래 자동 싱크를 먼저 해 보세요.</p>
-    <div class="stp"><span>맞힐 때 소리 (챱)</span><button type="button" class="plain" id="hsb">보통</button></div>
+    <div class="stp"><span>맞힐 때 소리 (착)</span><button type="button" class="plain" id="hsb">보통</button></div>
     <div class="cal">
       <p>자동 싱크: 시작을 누르면 "삑" 소리가 12번 나요. 들릴 때마다 아래 칸을 누르세요. 처음 3번은 연습이라 계산에서 빼요.</p>
       <button type="button" class="pad" id="calb">싱크 맞추기 시작</button>
@@ -193,8 +193,10 @@ const DIFFS=[{k:'normal',n:'보통',c:'n',miss:5},{k:'hard',n:'어려움',c:'h',
 const LANEC=['#7fd3ff','#ff7fb0','#ff7fb0','#7fd3ff'];
 const KEYS={KeyD:0,KeyF:1,KeyJ:2,KeyK:3,ArrowLeft:0,ArrowDown:1,ArrowUp:2,ArrowRight:3};
 const KEYN=['D','F','J','K'];
-/* 판정 (ms): 빡빡하게 */
-const WIN={p:35,g:70,o:110,early:150};
+/* 판정 (ms): 넉넉하게. 범위보다 일찍 누르면 아무 일 없음 (MISS로 치지 않음)
+   HREL: 긴 노트는 끝나기 이 시간(초) 안에 떼도 PERFECT */
+const WIN={p:50,g:95,o:135},HREL=.2;
+const LANERGB=['127,211,255','255,127,176','255,127,176','127,211,255'];
 const KEY='jsr-v1';
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));return d&&typeof d==='object'?d:null}catch(e){return null}}
 let sv=load()||{};
@@ -205,7 +207,7 @@ if(!Number.isFinite(sv.offset))sv.offset=0;
 if(![0,1,2,3].includes(sv.hs))sv.hs=2;
 if(!(sv.v>=2)){sv.offset=0;sv.v=2}
 if(!(sv.v>=3)){if(sv.hs===1)sv.hs=2;sv.v=3}
-const VER='12.07-5';
+const VER='12.07-6';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(sv))}catch(e){}}
 const cleared=i=>DIFFS.some(d=>{const b=sv.best[i+'-'+d.k];return b&&b.cl});
 const unlocked=i=>i===0||cleared(i-1);
@@ -436,45 +438,63 @@ function playFrom(pos,lead){
  const a=audio(),s=a.createBufferSource(),gn=a.createGain();s.buffer=G.buf;gn.gain.value=.63;s.connect(gn).connect(a.destination);
  const T=a.currentTime+lead;G.t0=T-pos;if(pos>=0)s.start(T,pos);else s.start(T-pos,0);G.src=s;G.gain=gn;CLK.set=false;syncClock();
 }
-function startAudio(buf){G.buf=buf;playFrom(-LEAD,0);G.state='play'}
+function startAudio(buf){G.buf=buf;if(!HITB)HITB=hitBuf(audio());playFrom(-LEAD,0);G.state='play'}
 function stopAudio(fade){
  if(!G||!G.src)return;const s=G.src,g=G.gain;G.src=null;
  try{if(fade&&ac){g.gain.setTargetAtTime(0,ac.currentTime,.15);s.stop(ac.currentTime+.8)}else s.stop()}catch(e){}
 }
-/* "챱" 소리: 박수처럼 짧은 잡음 세 번 + 꼬리 (파일 없이 즉석에서 만듦). 누를 때마다, 맞히면 크게 헛치면 작게 */
-let CLAP=null;
-function clapBuf(a){const sr=a.sampleRate,n=Math.floor(sr*.16),b=a.createBuffer(1,n,sr),d=b.getChannelData(0);
- for(let i=0;i<n;i++){const t=i/sr;let e=0;for(const s of[0,.008,.016])if(t>=s)e=Math.max(e,Math.exp(-(t-s)/.004));if(t>=.02)e=Math.max(e,.55*Math.exp(-(t-.02)/.045));d[i]=(Math.random()*2-1)*e}return b}
+/* "착" 소리 (파일 없이 즉석에서 만듦): 딱(아주 짧은 클릭) + 톡(음이 뚝 떨어지는 몸통) + 쿵(낮은 울림) + 짧은 챱 꼬리.
+   예전 챱(박수 세 번 겹침)은 소리 앞머리가 뭉개져서 둔했다. 크기는 예전 챱보다 약 5dB 작게 (크다는 의견 반영).
+   PERFECT는 원래 음, GREAT·GOOD은 조금 낮고, 헛누름은 작고 더 낮게 */
+let HITB=null;
+function bq(x,sr,bp,f,Q){const w=2*Math.PI*f/sr,c=Math.cos(w),al=Math.sin(w)/(2*Q);
+ const b0=bp?al:(1+c)/2,b1=bp?0:-(1+c),b2=bp?-al:(1+c)/2,a0=1+al,a1=-2*c,a2=1-al;let x1=0,x2=0,y1=0,y2=0;
+ for(let i=0;i<x.length;i++){const v=(b0*x[i]+b1*x1+b2*x2-a1*y1-a2*y2)/a0;x2=x1;x1=x[i];y2=y1;y1=v;x[i]=v}return x}
+function hitBuf(a){const sr=a.sampleRate,n=Math.floor(sr*.12),b=a.createBuffer(1,n,sr),d=b.getChannelData(0);
+ const ck=new Float32Array(n),tl=new Float32Array(n);
+ for(let i=0;i<n;i++){const t=i/sr,r=Math.random()*2-1;ck[i]=r*Math.exp(-t/.0015);tl[i]=r*Math.min(1,t/.002)*Math.exp(-t/.028)}
+ bq(ck,sr,0,2500,1.12);bq(tl,sr,1,2600,1.1);
+ let p1=0,p2=0;const fade=sr*.01;
+ for(let i=0;i<n;i++){const t=i/sr;p1+=2*Math.PI*(650+1100*Math.exp(-t/.005))/sr;p2+=2*Math.PI*(120+180*Math.exp(-t/.012))/sr;
+  d[i]=(ck[i]*.9+Math.sin(p1)*Math.exp(-t/.02)*.5+Math.sin(p2)*Math.exp(-t/.04)*Math.min(1,t/.001)*.55+tl[i]*.9)*.2*Math.min(1,(n-1-i)/fade)}
+ return b}
 function hitSound(k){
- if(!ac||!sv.hs||ac.state!=='running')return;const a=ac,t=a.currentTime;if(!CLAP)CLAP=clapBuf(a);
- const s=a.createBufferSource();s.buffer=CLAP;const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=k==='o'||k==='x'?1100:1500;bp.Q.value=.9;
- const hp=a.createBiquadFilter();hp.type='highpass';hp.frequency.value=5000;const hg=a.createGain();hg.gain.value=.35;
- const g=a.createGain();g.gain.value=([0,.4,.65,1.1][sv.hs]||0)*(k==='x'?.45:1);
- s.connect(bp).connect(g);s.connect(hp).connect(hg).connect(g);g.connect(a.destination);s.start(t);
+ if(!ac||!sv.hs||ac.state!=='running')return;const a=ac;if(!HITB)HITB=hitBuf(a);
+ const s=a.createBufferSource();s.buffer=HITB;s.playbackRate.value=k==='p'?1:k==='g'?.95:k==='o'?.9:.82;
+ const g=a.createGain();g.gain.value=([0,.4,.65,1.1][sv.hs]||0)*(k==='x'?.35:k==='o'?.8:1);
+ s.connect(g).connect(a.destination);s.start();
 }
+/* 맞힘 효과: 빛기둥 + 노트 터짐 + 고리 + 픽셀 불꽃 (놓치면 빨간 빛만) */
+function addFX(lane,k){const P=[];
+ if(!RM&&k!=='m'){const n=k==='p'?10:k==='g'?7:4;for(let i=0;i<n;i++){const a=-Math.PI/2+(Math.random()-.5)*1.9,s=.55+Math.random()*.75;P.push([Math.cos(a)*s,Math.sin(a)*s,2+(Math.random()*3|0),Math.random()<.35])}}
+ FX.push({lane,at:G.now,k,P})}
 /* 판정 */
 function judge(k,lane,d){
  const g=G;g.cnt[k]++;g.done++;g.sumW+=JW[k];
  if(k==='m'){g.combo=0;g.missAt=g.now;g.life=Math.max(0,g.life-g.D.miss)}
  else{g.combo++;if(g.combo>g.maxCombo)g.maxCombo=g.combo;g.life=Math.min(100,g.life+(k==='p'?.6:k==='g'?.3:-1.5));if(k!=='p'&&d!==undefined){if(d<0)g.fast++;else g.slow++}if(d!==undefined)g.errs.push(d)}
  g.lastJ={k,at:g.now,lane,fs:k==='g'||k==='o'?(d<0?'FAST':'SLOW'):''};
- if(k!=='m'){g.hitAt[lane]=g.now;g.lastHit=g.now;g.glowC=LANEC[lane]==='#7fd3ff'?'127,211,255':'255,127,176';FX.push({lane,at:g.now,k})}
+ if(k!=='m'){g.hitAt[lane]=g.now;g.lastHit=g.now;g.glowC=LANERGB[lane]}
+ addFX(lane,k);
  if(g.life<=0&&g.state==='play')fail();
 }
 function headOf(lane){const L=G.lanes[lane];let i=G.ptr[lane];while(i<L.length&&L[i].j)i++;G.ptr[lane]=i;return L[i]}
+function missNote(n,lane){n.j=1;judge('m',lane);if(n.len){n.tail=1;judge('m',lane)}}
 function press(lane,ts){
  if(!G||G.state!=='play'||G.pressed[lane])return;
- G.pressed[lane]=1;const t=songAt(ts),n=headOf(lane);
- if(!n){hitSound('x');return}const d=(t-n.t)*1000;
- if(d<-WIN.early||d>WIN.o){hitSound('x');return}
- if(d<-WIN.o){hitSound('x');n.j=1;judge('m',lane);if(n.len){n.tail=1;judge('m',lane)}return}
+ G.pressed[lane]=1;const t=songAt(ts);let n=headOf(lane);
+ if(!n){hitSound('x');return}let d=(t-n.t)*1000;
+ // 판정 범위가 넓어서 같은 줄 앞뒤 노트 범위가 겹칠 수 있다: 뒤 노트가 더 가까우면 그걸 치고, 앞 노트는 놓친 것으로
+ const L=G.lanes[lane];
+ for(let i=G.ptr[lane]+1;i<L.length;i++){const m=L[i];if(m.j)continue;const e=(t-m.t)*1000;if(Math.abs(e)<Math.abs(d)&&Math.abs(e)<=WIN.o){missNote(n,lane);if(G.state!=='play')return;n=m;d=e}break}
+ if(Math.abs(d)>WIN.o){hitSound('x');return}
  const a=Math.abs(d),k=a<=WIN.p?'p':a<=WIN.g?'g':'o';n.j=1;hitSound(k);judge(k,lane,d);
- if(n.len)G.holding[lane]=n;
+ if(n.len&&G.state==='play')G.holding[lane]=n;
 }
 function release(lane,ts){
  if(!G)return;G.pressed[lane]=0;const n=G.holding[lane];if(!n)return;G.holding[lane]=null;
  if(G.state!=='play'){return}
- const t=songAt(ts);if(n.tail)return;n.tail=1;judge(t>=n.t+n.len-.12?'p':'m',lane);
+ const t=songAt(ts);if(n.tail)return;n.tail=1;judge(t>=n.t+n.len-HREL?'p':'m',lane);
 }
 function tick(){
  const g=G;if(!g||g.state!=='play')return;
@@ -503,21 +523,35 @@ function layout(){
  if(lc.width!==Math.round(w*dpr)||lc.height!==Math.round(h*dpr)){lc.width=Math.round(w*dpr);lc.height=Math.round(h*dpr)}
  const phone=w<520;
  LY.w=w;LY.h=h;LY.dpr=dpr;LY.lw=Math.floor((w-(phone?8:24))/4);LY.x0=Math.round((w-LY.lw*4)/2);
- LY.pad=Math.round(phone?Math.max(70,h*.16):Math.max(64,h*.11));LY.jy=h-LY.pad;LY.nh=Math.max(12,Math.round(LY.lw*.17));
+ LY.pad=Math.round(phone?Math.max(80,h*.18):Math.max(64,h*.11));LY.jy=h-LY.pad;LY.nh=Math.max(16,Math.round(LY.lw*.24));
 }
 function rr(x,y,w,h,r,c){lx.fillStyle=c;lx.beginPath();if(lx.roundRect)lx.roundRect(x,y,w,h,r);else lx.rect(x,y,w,h);lx.fill()}
+function rs(x,y,w,h,r,c,t){lx.strokeStyle=c;lx.lineWidth=t;lx.beginPath();if(lx.roundRect)lx.roundRect(x,y,w,h,r);else lx.rect(x,y,w,h);lx.stroke()}
+const ease=x=>1-Math.pow(1-Math.max(0,Math.min(1,x)),3);
+const PC={p:['#ffcd38','#fff1b0'],o:['#5fe0b0','#c9ffe9']};
 function drawLanes(){
  const g=G;if(!g)return;
  const {w,h,dpr,x0,lw,jy,nh}=LY;lx.setTransform(dpr,0,0,dpr,0,0);
  lx.fillStyle='#0b0914';lx.fillRect(0,0,w,h);
  const now=g.state==='play'?g.now+.016:g.now,pps=jy*sv.spd*1.26;
+ FX=FX.filter(f=>now-f.at<.5);
  // 레인 바탕, 누름 빛
  for(let l=0;l<4;l++){const x=x0+l*lw;lx.fillStyle=l%2?'#151127':'#120f22';lx.fillRect(x,0,lw,h);
   if(g.pressed[l]){const gr=lx.createLinearGradient(0,jy,0,jy-h*.45);gr.addColorStop(0,LANEC[l]+'66');gr.addColorStop(1,LANEC[l]+'00');lx.fillStyle=gr;lx.fillRect(x,jy-h*.45,lw,h*.45)}}
+ // 맞힘 빛기둥: 맞힌 줄이 위로 번쩍 (놓치면 짧은 빨간 빛)
+ for(const f of FX){const a=(now-f.at)/.2;if(a>=1||a<0)continue;const m=f.k==='m',c=m?'255,70,70':f.k==='p'?'255,226,140':LANERGB[f.lane],al=((1-a)*(1-a)*(m?.45:.7)).toFixed(3),top=jy-h*(m?.3:.65);
+  const gr=lx.createLinearGradient(0,jy,0,top);gr.addColorStop(0,`rgba(${c},${al})`);gr.addColorStop(1,`rgba(${c},0)`);lx.fillStyle=gr;lx.fillRect(x0+f.lane*lw,top,lw,jy-top)}
  lx.fillStyle='#2a2445';for(let l=0;l<=4;l++)lx.fillRect(x0+l*lw-1,0,2,h);
  // 마디선
  const P4=g.P*4,b0=g.ch.beat0+g.ch.down*g.P;
  for(let k=Math.ceil((now-b0)/P4);;k++){const t=b0+k*P4,y=jy-(t-now)*pps;if(y<0)break;if(y<=jy){lx.fillStyle='#2f2850';lx.fillRect(x0,Math.round(y),lw*4,1)}}
+ // 터치판/키 (노트보다 먼저 그려서, 늦은 노트가 판 위로 지나가는 게 보이게)
+ for(let l=0;l<4;l++){const x=x0+l*lw,hf=now-g.hitAt[l];lx.fillStyle=g.pressed[l]?LANEC[l]+'55':'#1d1834';lx.fillRect(x+2,jy+4,lw-4,h-jy-8);
+  if(hf>=0&&hf<.15){lx.fillStyle=`rgba(255,255,255,${(.35*(1-hf/.15)).toFixed(3)})`;lx.fillRect(x+2,jy+4,lw-4,h-jy-8)}
+  lx.strokeStyle=g.pressed[l]?LANEC[l]:'#3a3350';lx.lineWidth=2;lx.strokeRect(x+3,jy+5,lw-6,h-jy-10);
+  lx.fillStyle=g.pressed[l]?'#ffffff':'#8d86a3';lx.font=`${Math.round(Math.min(26,lw*.28))}px Galmuri14, Galmuri11, sans-serif`;lx.textAlign='center';lx.textBaseline='middle';lx.fillText(KEYN[l],x+lw/2,jy+(h-jy)/2+nh/4)}
+ // 받침 칸: 노트가 이 칸에 겹칠 때 누르면 PERFECT
+ for(let l=0;l<4;l++){const x=x0+l*lw,p=g.pressed[l];rr(x+5,jy-nh/2,lw-10,nh,4,p?LANEC[l]+'40':'rgba(255,205,56,.07)');rs(x+5,jy-nh/2,lw-10,nh,4,p?LANEC[l]:'rgba(255,205,56,.4)',2)}
  // 노트
  for(let l=0;l<4;l++){const L=g.lanes[l],x=x0+l*lw,c=LANEC[l];
   for(let i=g.ptr[l];i<L.length;i++){const n=L[i];const yh=jy-(n.t-now)*pps;if(yh<-nh-2)break;
@@ -529,20 +563,26 @@ function drawLanes(){
    if(n.j)continue;if(yh<-nh)break;drawNote(x,yh,c,false)}}
  // 판정선
  lx.fillStyle='#ffcd38';lx.fillRect(x0,jy-2,lw*4,4);lx.fillStyle='#fff1b0';lx.fillRect(x0,jy-1,lw*4,1);
- // 터치판/키
- for(let l=0;l<4;l++){const x=x0+l*lw;lx.fillStyle=g.pressed[l]?LANEC[l]+'55':'#1d1834';lx.fillRect(x+2,jy+4,lw-4,h-jy-8);
-  lx.strokeStyle=g.pressed[l]?LANEC[l]:'#3a3350';lx.lineWidth=2;lx.strokeRect(x+3,jy+5,lw-6,h-jy-10);
-  lx.fillStyle=g.pressed[l]?'#ffffff':'#8d86a3';lx.font=`${Math.round(Math.min(26,lw*.28))}px Galmuri14, Galmuri11, sans-serif`;lx.textAlign='center';lx.textBaseline='middle';lx.fillText(KEYN[l],x+lw/2,jy+(h-jy)/2)}
- // 맞힘 효과
- FX=FX.filter(f=>now-f.at<.25);
- for(const f of FX){const a=1-(now-f.at)/.25,x=x0+f.lane*lw+lw/2,rad=lw*.3+(1-a)*lw*.25;lx.strokeStyle=f.k==='p'?`rgba(255,205,56,${a})`:`rgba(255,255,255,${a*.8})`;lx.lineWidth=3;lx.beginPath();lx.arc(x,jy,rad,0,Math.PI*2);lx.stroke()}
- // 판정 글자 + 콤보
+ // 긴 노트 누르는 중: 받침 칸이 계속 반짝
+ for(let l=0;l<4;l++)if(g.holding[l]){const al=RM?.35:.25+.2*Math.sin(now*40);rr(x0+l*lw+3,jy-nh/2-3,lw-6,nh+6,6,`rgba(${LANERGB[l]},${al.toFixed(3)})`)}
+ // 맞힘: 노트가 하얗게 터지며 커짐 + 퍼지는 고리
+ for(const f of FX){if(f.k==='m')continue;const x=x0+f.lane*lw+lw/2,a=(now-f.at)/.16,b=(now-f.at)/.28;if(a<0)continue;
+  if(a<1){const e=RM?0:ease(a),bw=(lw-10)*(1+e*.3),bh=nh*(1+e*1.3);lx.globalAlpha=(1-a)*.95;rr(x-bw/2,jy-bh/2,bw,bh,6,'#ffffff');lx.globalAlpha=1}
+  if(b<1){const e=RM?.3:ease(b);lx.strokeStyle=f.k==='p'?`rgba(255,205,56,${(1-b).toFixed(3)})`:`rgba(255,255,255,${((1-b)*.85).toFixed(3)})`;lx.lineWidth=1+4*(1-b);lx.beginPath();lx.arc(x,jy,lw*(.25+e*.4),0,Math.PI*2);lx.stroke()}}
+ // 불꽃: 픽셀 조각이 튀어 올랐다가 떨어짐 (PERFECT일수록 많이)
+ const V=lw*6.5,GV=lw*16,z0=Math.max(1,lw/60);
+ for(const f of FX){if(!f.P.length)continue;const a=now-f.at;if(a>=.45||a<0)continue;const x=x0+f.lane*lw+lw/2,pc=PC[f.k]||[LANEC[f.lane],'#ffffff'];lx.globalAlpha=1-a/.45;
+  for(const[vx,vy,s,wh]of f.P){const z=Math.round(s*z0);lx.fillStyle=wh?pc[1]:pc[0];lx.fillRect(Math.round(x+vx*V*a-z/2),Math.round(jy+vy*V*a+GV*a*a/2-z/2),z,z)}}
+ lx.globalAlpha=1;
+ // 판정 글자 (튀어나왔다 작아짐, MISS는 흔들림) + 콤보 (맞힐 때마다 통통, 50콤보마다 크게)
  const J=g.lastJ,cy=Math.round(h*.36);
- if(J&&now-J.at<.5&&g.state!=='fail'){const a=now-J.at,sz=Math.round(Math.min(40,lw*.42)*(a<.06?1.15:1));lx.font=`${sz}px Galmuri14, Galmuri11, sans-serif`;lx.textAlign='center';lx.textBaseline='middle';
-  lx.fillStyle='#0d0a16';lx.fillText(JN[J.k],w/2+2,cy+2);lx.fillStyle=J.k==='p'&&!RM&&Math.floor(now*20)%2?'#fff1b0':JC[J.k];lx.fillText(JN[J.k],w/2,cy);
-  if(J.fs){lx.font=`${Math.round(sz*.42)}px Galmuri11, sans-serif`;lx.fillStyle=J.fs==='FAST'?'#7fd3ff':'#ff9a6b';lx.fillText(J.fs,w/2,cy-sz*.8)}}
- if(g.combo>=5){lx.globalAlpha=.75;lx.textAlign='center';lx.textBaseline='middle';lx.font=`${Math.round(Math.min(56,lw*.55))}px Galmuri14, Galmuri11, sans-serif`;lx.fillStyle='#0d0a16';lx.fillText(g.combo,w/2+2,cy+Math.min(56,lw*.55)+2);lx.fillStyle='#ffffff';lx.fillText(g.combo,w/2,cy+Math.min(56,lw*.55));
-  lx.font=`${Math.round(Math.min(16,lw*.17))}px Galmuri11, sans-serif`;lx.fillStyle='#b9aed0';lx.fillText('COMBO',w/2,cy+Math.min(56,lw*.55)*1.62);lx.globalAlpha=1}
+ if(J&&now-J.at<.5&&g.state!=='fail'){const a=now-J.at,base=Math.min(40,lw*.42),sz=Math.round(base*(RM?1:1+.45*(1-ease(a/.12)))),sh=J.k==='m'&&!RM&&a<.2?Math.round(Math.sin(a*70)*5*(1-a/.2)):0;
+  lx.globalAlpha=a>.38?Math.max(0,1-(a-.38)/.12):1;lx.font=`${sz}px Galmuri14, Galmuri11, sans-serif`;lx.textAlign='center';lx.textBaseline='middle';
+  lx.fillStyle='#0d0a16';lx.fillText(JN[J.k],w/2+2+sh,cy+2);lx.fillStyle=J.k==='p'&&!RM&&Math.floor(now*20)%2?'#fff1b0':JC[J.k];lx.fillText(JN[J.k],w/2+sh,cy);
+  if(J.fs){lx.font=`${Math.round(base*.42)}px Galmuri11, sans-serif`;lx.fillStyle=J.fs==='FAST'?'#7fd3ff':'#ff9a6b';lx.fillText(J.fs,w/2,cy-base*.8)}lx.globalAlpha=1}
+ if(g.combo>=5){const a=now-g.lastHit,ms=g.combo%50===0,bs=Math.min(56,lw*.55),cs=Math.round(bs*(RM?1:1+(ms?.5:.2)*(1-ease(a/(ms?.3:.1)))));
+  lx.globalAlpha=.8;lx.textAlign='center';lx.textBaseline='middle';lx.font=`${cs}px Galmuri14, Galmuri11, sans-serif`;lx.fillStyle='#0d0a16';lx.fillText(g.combo,w/2+2,cy+bs+2);lx.fillStyle=ms&&a<.6?'#ffcd38':'#ffffff';lx.fillText(g.combo,w/2,cy+bs);
+  lx.font=`${Math.round(Math.min(16,lw*.17))}px Galmuri11, sans-serif`;lx.fillStyle='#b9aed0';lx.fillText('COMBO',w/2,cy+bs*1.62);lx.globalAlpha=1}
  // 진행 막대, 시작 전 안내
  lx.fillStyle='#2a2445';lx.fillRect(0,0,w,4);lx.fillStyle='#ff7fb0';lx.fillRect(0,0,w*Math.max(0,Math.min(1,now/g.endT)),4);
  if(now<0&&g.state==='play'){lx.font=`${Math.round(Math.min(34,lw*.36))}px Galmuri14, Galmuri11, sans-serif`;lx.textAlign='center';lx.fillStyle='#ffcd38';lx.fillText(now<-.6?'READY':'GO!',w/2,h*.22)}
@@ -591,7 +631,7 @@ function act(a){
 }
 function pauseGame(){
  if(!G||G.state!=='play')return;G.state='pause';G.pauseAt=G.now;stopAudio();
- for(let l=0;l<4;l++){if(G.holding[l]){const n=G.holding[l];G.holding[l]=null;if(!n.tail){n.tail=1;judge(G.now>=n.t+n.len-.12?'p':'m',l)}}G.pressed[l]=0}PRESS.fill(0);
+ for(let l=0;l<4;l++){if(G.holding[l]){const n=G.holding[l];G.holding[l]=null;if(!n.tail){n.tail=1;judge(G.now>=n.t+n.len-HREL?'p':'m',l)}}G.pressed[l]=0}PRESS.fill(0);
  setOv(`<h3>일시정지</h3><p>${STAGES[G.stage].name} · ${DIFFS.find(d=>d.k===G.diff).n} · 노트 속도 ${sv.spd.toFixed(1)}배</p><div class="row"><button class="big" type="button" data-a="resume">계속하기</button><button class="big alt" type="button" data-a="retry">처음부터</button><button class="big alt" type="button" data-a="menu">곡 고르기</button><button class="big alt" type="button" data-a="set">설정</button></div>`);
 }
 let cdT=null;
