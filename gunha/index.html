@@ -216,7 +216,7 @@ button{font:inherit;color:inherit}
 const $=s=>document.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(/github.io$/.test(location.hostname))$('#back').hidden=false;
-const VER='12.07-4',K='#141622',RUN=600,MAXE=260;
+const VER='12.07-5',K='#141622',RUN=600,MAXE=260;
 
 /* ---------- 개발 도구 (자동 공격) : Lv 1~9, Lv 10은 각성 (한 판에 하나만) ---------- */
 const WP={
@@ -263,7 +263,7 @@ const EN={
  drip:{n:'작은 누수',d:'메모리 누수에서 흘러나온 방울',hp:8,sp:26,dmg:4,xp:1,r:3},
  spag:{n:'스파게티 코드',d:'3분에 나오는 중간 보스. 얽히고설켜서 가끔 돌진해요',hp:900,sp:20,dmg:12,xp:40,r:12,boss:1},
  legacy:{n:'레거시 코드',d:'6분에 나오는 중간 보스. 아무도 못 건드려요. 버그를 낳아요',hp:2300,sp:18,dmg:20,xp:80,r:12,boss:1},
- err:{n:'런타임 에러',d:'10분에 나타나는 최종 보스. 체력이 줄수록 화나서 유도탄, 나선 탄막, 경고선 레이저까지 써요',hp:7000,sp:26,dmg:22,xp:0,r:16,boss:2}
+ err:{n:'런타임 에러',d:'10분에 나타나는 최종 보스. 체력이 줄수록 화나서 유도탄, 나선 탄막, 경고선 레이저까지 써요',hp:12000,sp:26,dmg:22,xp:0,r:16,boss:2}
 };
 const EK=Object.keys(EN);
 /* 분마다 나오는 버그 (i: 몇 초마다, w: 비율) */
