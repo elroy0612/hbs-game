@@ -203,15 +203,15 @@ const $=s=>document.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TOUCH=matchMedia('(hover:none)').matches;
 if(/github.io$/.test(location.hostname))$('#back').hidden=false;
-const VER='12.07-2',K='#1a1420',PRAC_T=30;
+const VER='12.07-3',K='#1a1420',PRAC_T=30;
 
 /* ---------- 구역 ---------- */
 const STG=[
  {n:'볼풀존',d:'볼풀에서 쑥 올라와서 쏘고 다시 숨어요',kids:16,max:3,ch:1.12,pool:{basic:2,pit:4},by:7,rows:[['block'],['pit'],['pit','block']],wall:'#ffd6e4',wall2:'#ffcadc',trim:'#ff9ac0',floor:['#7ec8f0','#9fd8f6'],deco:'pit'},
- {n:'정글짐',d:'기둥 뒤에서 빼꼼. 기둥 사이로 뛰어다니는 애도 있어요',kids:20,max:3,ch:.95,pool:{basic:4,run:2,shield:1},by:5.5,rows:[['post'],['post','block'],['block']],wall:'#d8f0d0',wall2:'#cdeac4',trim:'#7ac86a',floor:['#ffd56a','#ffe49a'],deco:'gym'},
- {n:'트램펄린존',d:'통통 튀면서 쏘고, 공도 던져요. 날아오는 공은 쏴서 떨어뜨려요',kids:22,max:4,ch:.9,pool:{basic:2,jump:3,throw:2,shield:1},by:5,rows:[['block'],['tramp','block'],['tramp']],wall:'#dcd6ff',wall2:'#d0c9ff',trim:'#9a8af0',floor:['#ff9ac0','#ffb8d4'],deco:'star'},
- {n:'생일파티룸',d:'케이크 테이블 뒤 단체 손님. 학부모님도 북적북적',kids:24,max:4,ch:1,pool:{basic:3,throw:2,shield:2,run:1},by:3.5,rows:[['table'],['table','block'],['table']],wall:'#fff0c0',wall2:'#ffe9ac',trim:'#ffb84a',floor:['#a8e0c0','#c4ecd4'],deco:'party'},
- {n:'골목대장',d:'쿠션 요새 뒤의 골목대장 형아. 한 번에 여러 발을 쏴요',boss:1,max:2,ch:.9,pool:{basic:2,throw:1,shield:1},by:5,rows:[['block'],['fort'],['block']],wall:'#c8d4e8',wall2:'#bfcce4',trim:'#6a7aa8',floor:['#f0a070','#f6bc94'],deco:'boss'}
+ {n:'정글짐',d:'기둥 뒤에서 빼꼼. 기둥 사이로 뛰어다니는 애도 있어요',kids:20,max:3,ch:.95,pool:{basic:5,run:2},by:5.5,rows:[['post'],['post','block'],['block']],wall:'#d8f0d0',wall2:'#cdeac4',trim:'#7ac86a',floor:['#ffd56a','#ffe49a'],deco:'gym'},
+ {n:'트램펄린존',d:'통통 튀면서 쏘고, 공도 던져요. 날아오는 공은 쏴서 떨어뜨려요',kids:22,max:4,ch:.9,pool:{basic:3,jump:3,throw:2},by:5,rows:[['block'],['tramp','block'],['tramp']],wall:'#dcd6ff',wall2:'#d0c9ff',trim:'#9a8af0',floor:['#ff9ac0','#ffb8d4'],deco:'star'},
+ {n:'생일파티룸',d:'케이크 테이블 뒤 단체 손님. 학부모님도 북적북적',kids:24,max:4,ch:1,pool:{basic:5,throw:2,run:1},by:3.5,rows:[['table'],['table','block'],['table']],wall:'#fff0c0',wall2:'#ffe9ac',trim:'#ffb84a',floor:['#a8e0c0','#c4ecd4'],deco:'party'},
+ {n:'골목대장',d:'쿠션 요새 뒤의 골목대장 형아. 한 번에 여러 발을 쏴요',boss:1,max:2,ch:.9,pool:{basic:3,throw:1},by:5,rows:[['block'],['fort'],['block']],wall:'#c8d4e8',wall2:'#bfcce4',trim:'#6a7aa8',floor:['#f0a070','#f6bc94'],deco:'boss'}
 ];
 const PRAC={n:'에임 연습장',rows:[[],[],[]],wall:'#d4dce8',wall2:'#cad3e2',trim:'#8a9ab8',floor:['#b8c4d4','#c6d0de'],deco:'prac'};
 const KT={basic:{chM:1,inT:.14},pit:{chM:.85,inT:.1},shield:{chM:1.15,inT:.14},throw:{chM:1.1,inT:.14},jump:{chM:1.1,inT:.2},run:{chM:1,inT:.1}};
