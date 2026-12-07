@@ -44,6 +44,7 @@ main>.game{flex:0 0 calc((100% - 44px)/3)}
 .k{--c:#14302c;--c2:#b8560f}
 .g{--c:#2e3038;--c2:#6f4bc4}
 .n{--c:#0d1117;--c2:#1a7f37}
+.z{--c:#173f5f;--c2:#c8306e}
 footer{padding-bottom:24px;color:#a998b8;font-size:13px}
 @media(prefers-reduced-motion:reduce){.game:hover,.game:active{transform:none}}
 </style>
@@ -51,7 +52,7 @@ footer{padding-bottom:24px;color:#a998b8;font-size:13px}
 <body>
 <header>
   <h1>우리끼리 오락실</h1>
-  <p>친구들로 만든 도트 게임 여덟 개. 하고 싶은 걸 골라요.</p>
+  <p>친구들로 만든 도트 게임 아홉 개. 하고 싶은 걸 골라요.</p>
 </header>
 <main>
   <a class="game b" href="beomsu/">
@@ -134,6 +135,16 @@ footer{padding-bottom:24px;color:#a998b8;font-size:13px}
       <span class="go" id="go-n">하러 가기</span>
     </span>
   </a>
+  <a class="game z" href="jonghyun/">
+    <span class="shot"><img src="jonghyun/cover.png" alt="키즈카페 쿠션과 볼풀 뒤에서 너프건을 든 아이들이 빼꼼 튀어나오고, 조준점이 볼풀 위 아이의 과녁 스티커를 맞히는 도트 그림. 가운데로 직원이 지나가요"></span>
+    <span class="txt">
+      <span class="tag">에임 슈팅 · 5구역</span>
+      <h2>종현이의 키즈카페에서 살아남기</h2>
+      <p>너프건 시간! 쿠션 뒤에서 튀어나오는 아이들을 먼저 맞히기. 지나가는 어른을 쏘면 시말서</p>
+      <span class="save" id="sv-z"></span>
+      <span class="go" id="go-z">하러 가기</span>
+    </span>
+  </a>
 </main>
 <footer>진행 상황은 게임마다 이 기기의 브라우저에 따로 저장돼요.</footer>
 <script>
@@ -160,6 +171,8 @@ const gd=get('gjd-v1');
 if(gd&&gd.v===1&&gd.stars){let n=0,sg=0;for(let i=0;i<6;i++){const v=gd.stars[i]|0;if(v){n++;sg+=v}}if(n||gd.inf){document.getElementById('sv-g').textContent=n+'/6쪽 · ★ '+sg+'/18'+(gd.inf?' · 끝없는 '+gd.inf+'웨이브':'');document.getElementById('go-g').textContent='이어 하기'}}
 const gh=get('ghb-v1');
 if(gh&&gh.v===1&&gh.stats&&gh.stats.runs){const t=gh.best&&gh.best.t|0;document.getElementById('sv-n').textContent=(gh.clears?'클리어 '+gh.clears+'번'+(gh.hardClears?' (야근 '+gh.hardClears+')':''):'최고 '+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')+' 버팀')+' · 최고 Lv '+(gh.best.lv|0);document.getElementById('go-n').textContent='이어 하기'}
+const jh=get('jhk-v1');
+if(jh&&jh.v===1&&jh.stats&&(jh.stats.runs||jh.stats.prac)){const bs=jh.best||{},RK=['D','C','B','A','S'];let n=0,top='';for(const k in bs){n++;if(RK.indexOf(bs[k].grade)>RK.indexOf(top))top=bs[k].grade}const q=[];if(jh.stats.runs)q.push(n+'/5구역 클리어'+(top?' · 최고 '+top:''));if(jh.aim&&jh.aim.best)q.push('에임 '+jh.aim.best+'개');document.getElementById('sv-z').textContent=q.join(' · ');document.getElementById('go-z').textContent='이어 하기'}
 if(p.length){document.getElementById('sv-s').textContent=p.join(' · ');if(s&&s.mode!=='start')document.getElementById('go-s').textContent='이어 하기'}
 }
 </script>
