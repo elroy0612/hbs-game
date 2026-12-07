@@ -196,6 +196,9 @@ const KEYN=['D','F','J','K'];
 /* 판정 (ms): 넉넉하게. 범위보다 일찍 누르면 아무 일 없음 (MISS로 치지 않음)
    HREL: 긴 노트는 끝나기 이 시간(초) 안에 떼도 PERFECT */
 const WIN={p:50,g:95,o:135},HREL=.2;
+/* 체력: 맞히면 조금 차고(PERFECT +0.25, GREAT +0.1), GOOD은 조금 깎임. MISS는 난이도별(보통 5·어려움 7·진수 9)
+   예전엔 +0.6/+0.3이라 판정을 넓힌 뒤 MISS를 금방 메워서 너무 쉬웠다 */
+const LIFE={p:.25,g:.1,o:-1.5};
 const LANERGB=['127,211,255','255,127,176','255,127,176','127,211,255'];
 const KEY='jsr-v1';
 function load(){try{const d=JSON.parse(localStorage.getItem(KEY));return d&&typeof d==='object'?d:null}catch(e){return null}}
@@ -207,7 +210,7 @@ if(!Number.isFinite(sv.offset))sv.offset=0;
 if(![0,1,2,3].includes(sv.hs))sv.hs=2;
 if(!(sv.v>=2)){sv.offset=0;sv.v=2}
 if(!(sv.v>=3)){if(sv.hs===1)sv.hs=2;sv.v=3}
-const VER='12.07-6';
+const VER='12.07-7';
 function save(){try{localStorage.setItem(KEY,JSON.stringify(sv))}catch(e){}}
 const cleared=i=>DIFFS.some(d=>{const b=sv.best[i+'-'+d.k];return b&&b.cl});
 const unlocked=i=>i===0||cleared(i-1);
@@ -472,7 +475,7 @@ function addFX(lane,k){const P=[];
 function judge(k,lane,d){
  const g=G;g.cnt[k]++;g.done++;g.sumW+=JW[k];
  if(k==='m'){g.combo=0;g.missAt=g.now;g.life=Math.max(0,g.life-g.D.miss)}
- else{g.combo++;if(g.combo>g.maxCombo)g.maxCombo=g.combo;g.life=Math.min(100,g.life+(k==='p'?.6:k==='g'?.3:-1.5));if(k!=='p'&&d!==undefined){if(d<0)g.fast++;else g.slow++}if(d!==undefined)g.errs.push(d)}
+ else{g.combo++;if(g.combo>g.maxCombo)g.maxCombo=g.combo;g.life=Math.min(100,g.life+(k==='p'?LIFE.p:k==='g'?LIFE.g:LIFE.o));if(k!=='p'&&d!==undefined){if(d<0)g.fast++;else g.slow++}if(d!==undefined)g.errs.push(d)}
  g.lastJ={k,at:g.now,lane,fs:k==='g'||k==='o'?(d<0?'FAST':'SLOW'):''};
  if(k!=='m'){g.hitAt[lane]=g.now;g.lastHit=g.now;g.glowC=LANERGB[lane]}
  addFX(lane,k);
