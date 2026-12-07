@@ -203,7 +203,7 @@ const $=s=>document.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const TOUCH=matchMedia('(hover:none)').matches;
 if(/github.io$/.test(location.hostname))$('#back').hidden=false;
-const VER='12.07-3',K='#1a1420',PRAC_T=30;
+const VER='12.07-3',K='#1a1420',PRAC_T=30,PRE=.15; // PRE: 빨간색 뜨기 전(주황) 구간에 더하는 시간
 
 /* ---------- 구역 ---------- */
 const STG=[
@@ -403,7 +403,7 @@ function placeKid(k){const g=G;let cand=[];
  const ms=k.type==='pit'?'U':CM[c.k];k.mode=ms[Math.floor(Math.random()*ms.length)];
  const w=kdim(k)[0];k.off=k.mode==='U'||k.mode==='B'?Math.round((Math.random()-.5)*Math.max(0,c.w-w)*.8):0;
  k.fl=k.mode==='L';k.st='in';k.e=0;k.ch=0;k.jy=0;k.jp=0;k.warned=0;k.vis=null;
- const T=KT[k.type];k.inT=T.inT;k.chT=g.S.ch*T.chM*(.9+Math.random()*.2)*(g.demo?1.6:1);if(k.mode==='B')k.amp=16*k.s}
+ const T=KT[k.type];k.inT=T.inT;{const b=g.S.ch*T.chM*(.9+Math.random()*.2)*(g.demo?1.6:1);k.chT=b+PRE;k.hot=b*.72+PRE}if(k.mode==='B')k.amp=16*k.s}
 function spawnBoss(){const g=G,ci=COV.findIndex(c=>c.k==='fort'),k={boss:1,type:'boss',st:'wait',wt:1.6,e:0,ch:0,c:ci,s:2,row:1,mode:'U',off:0,hp:BOSS_HP,max:BOSS_HP,mv:0,cyc:0,ph:0,id:++g.kid,shield:0};k.rng=Math.max(0,Math.round((96-BW*2)/2));g.kids.push(k);g.boss=k}
 function spawnBy(){const g=G,k=pickW(g.si>=1?{mgr:4,par:4,baby:2,boss:1}:{mgr:4,par:4,baby:2}),dir=Math.random()<.5?1:-1;
  g.by.push({k,dir,x:dir>0?-20:VW+20,y:BYY,sp:{mgr:30,par:20,baby:11,boss:22}[k],wf:0,stop:k==='par'&&Math.random()<.5?1.2+Math.random()*1.5:0,wait:0,stopped:0,hit:0})}
@@ -427,7 +427,7 @@ function update(dt){const g=G;g.t+=dt;
   if(k.st==='wait'){k.wt-=dt;if(k.wt<=0)placeKid(k)}
   else if(k.st==='in'){k.e=Math.min(1,k.e+dt/k.inT);if(k.e>=.5&&k.vis==null)k.vis=g.t;if(k.e>=1)k.st='up'}
   else if(k.st==='up'||k.st==='fire'){if(k.mode==='B'){k.jp+=dt*3.6;k.jy=Math.abs(Math.sin(k.jp))*k.amp}
-   if(k.st==='up'){k.ch+=dt;if(!k.warned&&k.ch>=k.chT*.72){k.warned=1;if(!g.demo&&thr('warn',90))SFX.warn()}
+   if(k.st==='up'){k.ch+=dt;if(!k.warned&&k.ch>=k.hot){k.warned=1;if(!g.demo&&thr('warn',90))SFX.warn()}
     if(k.ch>=k.chT&&(k.mode!=='B'||Math.abs(Math.cos(k.jp))<.3)){if(g.demo)k.st='down';else{kidFire(k);k.st='fire';k.ft=0}}}
    else{k.ft+=dt;if(k.ft>=.22)k.st='down'}}
   else if(k.st==='down'){k.e=Math.max(0,k.e-dt/.15);if(k.jy)k.jy=Math.max(0,k.jy-dt*90);if(k.e<=0){free(k);k.st='wait';k.wt=.5+Math.random()*.8;k.vis=null}}
@@ -446,10 +446,10 @@ function update(dt){const g=G;g.t+=dt;
  updFx(dt)}
 function bossUpd(k,dt){const g=G,ph=k.hp>k.max*.5?0:k.hp>k.max*.25?1:2;
  if(ph!==k.ph&&k.st!=='out'){k.ph=ph;if(!g.demo){SFX.boss();showBanner('boss',ph===1?'골목대장이 화났다!':'골목대장 최후의 발악!',ph===1?'연사가 늘고 공도 던져요':'쉬지 않고 쏴요. 숨기를 잘 써요',1800)}}
- if(k.st==='wait'){k.wt-=dt;if(k.wt<=0){k.st='in';k.e=0;k.ch=0;k.warned=0;k.vis=null;k.chT=[1.2,1,.85][ph];k.cyc++}}
+ if(k.st==='wait'){k.wt-=dt;if(k.wt<=0){k.st='in';k.e=0;k.ch=0;k.warned=0;k.vis=null;{const b=[1.2,1,.85][ph];k.chT=b+PRE;k.hot=b*.72+PRE}k.cyc++}}
  else if(k.st==='in'){k.e=Math.min(1,k.e+dt/.25);if(k.e>=.5&&k.vis==null)k.vis=g.t;if(k.e>=1)k.st='up'}
  else if(k.st==='up'){k.ch+=dt;k.mv+=dt;k.off=Math.round(Math.sin(k.mv*1.6)*k.rng);
-  if(!k.warned&&k.ch>=k.chT*.72){k.warned=1;SFX.warn()}
+  if(!k.warned&&k.ch>=k.hot){k.warned=1;SFX.warn()}
   if(k.ch>=k.chT){k.st='fire';k.vn=[3,5,7][ph];k.vt=0;k.toyC=ph>=1&&k.cyc%2===0}}
  else if(k.st==='fire'){k.vt-=dt;if(k.vt<=0&&k.vn>0){k.vn--;k.vt=[.2,.17,.14][ph];kidFire(k,k.toyC&&k.vn%2===0)}if(k.vn<=0&&k.vt<=0)k.st='down'}
  else if(k.st==='down'){k.e=Math.max(0,k.e-dt/.25);if(k.e<=0){k.st='wait';k.wt=[1.4,1.1,.8][ph]*(.8+Math.random()*.4)}}
@@ -523,7 +523,7 @@ function draw(now){const g=G;sx=ctx;ctx.setTransform(1,0,0,1,0,0);
   if(r===1)for(const b of g.by){const q=byRect(b),f=b.wait>0?0:Math.floor(b.wf*6)%2,sp=adS(b.k,f,b.dir<0&&b.k==='baby'),tr=b.hit>0&&!RM?Math.round(Math.sin(now*60)):0;ctx.drawImage(sp,q.x+tr,q.y);if(b.hit>0)num('!?',b.x,q.y-8,'#ff5a5a')}}
  // 막대 (곧 쏴요)
  if(!g.prac)for(const k of g.kids){if(k.st!=='up'||k.mode==='run')continue;const P=kidPos(k);if(!P)continue;const f=Math.min(1,k.ch/k.chT),s=k.boss?2:k.s,bw=10*s,bh=1+s,x=Math.round(P.x+P.w/2-bw/2),y=P.y-4-bh-s;
-  R(x-1,y-1,bw+2,bh+2,K);R(x,y,bw,bh,'#4a3a40');const hot=f>.72,col=hot?(f>.86&&!RM&&Math.floor(g.t*16)%2?'#ffffff':'#ff3a3a'):'#ffb02a';R(x,y,Math.round(bw*f),bh,col);
+  R(x-1,y-1,bw+2,bh+2,K);R(x,y,bw,bh,'#4a3a40');const hot=k.ch>=k.hot,col=hot?(k.ch>=(k.hot+k.chT)/2&&!RM&&Math.floor(g.t*16)%2?'#ffffff':'#ff3a3a'):'#ffb02a';R(x,y,Math.round(bw*f),bh,col);
   if(hot){const ex=x+bw+2;R(ex-1,y-3,4,9,K);R(ex,y-2,2,4,'#ff3a3a');R(ex,y+4,2,2,'#ff3a3a')}}
  // 공 · 날아오는 다트
  for(const o of g.toys){const p=toyPos(o);circ(p.x,p.y,p.r+1,K);circ(p.x,p.y,p.r,'#ff5a5a');R(p.x-p.r,p.y-Math.max(1,p.r/4),p.r*2+1,Math.max(1,p.r/2),'#ffffff');circ(p.x-p.r*.4,p.y-p.r*.4,Math.max(0,p.r*.2),'#ffd0d0')}
