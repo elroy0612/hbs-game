@@ -41,6 +41,7 @@ main>.game{flex:0 0 calc((100% - 44px)/3)}
 .j{--c:#1d3354;--c2:#2f6fd0}
 .h{--c:#3b2418;--c2:#2f7d5c}
 .r{--c:#221c3a;--c2:#c8386e}
+.k{--c:#14302c;--c2:#b8560f}
 footer{padding-bottom:24px;color:#a998b8;font-size:13px}
 @media(prefers-reduced-motion:reduce){.game:hover,.game:active{transform:none}}
 </style>
@@ -48,7 +49,7 @@ footer{padding-bottom:24px;color:#a998b8;font-size:13px}
 <body>
 <header>
   <h1>우리끼리 오락실</h1>
-  <p>친구들로 만든 도트 게임 다섯 개. 하고 싶은 걸 골라요.</p>
+  <p>친구들로 만든 도트 게임 여섯 개. 하고 싶은 걸 골라요.</p>
 </header>
 <main>
   <a class="game b" href="beomsu/">
@@ -101,6 +102,16 @@ footer{padding-bottom:24px;color:#a998b8;font-size:13px}
       <span class="go" id="go-r">하러 가기</span>
     </span>
   </a>
+  <a class="game k" href="seongjin/">
+    <span class="shot"><img src="seongjin/cover.png" alt="뚱뚱한 도트 성진이 화살표를 지나 황금빛 근육 몸이 된 모습"></span>
+    <span class="txt">
+      <span class="tag">강화 게임 · +100</span>
+      <h2>성진이 몸 강화</h2>
+      <p>뚱보 성진을 금강불괴까지. 확률은 점점 극악, 요요 조심</p>
+      <span class="save" id="sv-k"></span>
+      <span class="go" id="go-k">하러 가기</span>
+    </span>
+  </a>
 </main>
 <footer>진행 상황은 게임마다 이 기기의 브라우저에 따로 저장돼요.</footer>
 <script>
@@ -120,6 +131,9 @@ if(hc&&hc.stars){let st=0;for(const k in hc.stars)st+=+hc.stars[k]||0;if(st||hc.
 const r=get('jsr-v1');
 if(r&&r.best&&typeof r.best==='object'){const cl=new Set();let top='';const RK=['D','C','B','A','S','S+'];for(const k in r.best){const v=r.best[k];if(v&&v.cl){cl.add(k.split('-')[0]);if(RK.indexOf(v.r)>RK.indexOf(top))top=v.r}}
  if(Object.keys(r.best).length){document.getElementById('sv-r').textContent=cl.size+'/6 무대 클리어'+(top?' · 최고 '+top:'');document.getElementById('go-r').textContent='이어 하기'}}
+const k=get('sjb-v1');
+if(k&&k.v===2&&(k.best||k.L)){const FM=[[0,'뚱보'],[3,'헉헉'],[6,'작심'],[9,'다이어트'],[12,'보통'],[16,'헬린이'],[20,'잔근육'],[24,'식스팩'],[28,'헬창'],[33,'보디빌더'],[38,'강철'],[43,'도검불침'],[48,'만독불침'],[53,'환골탈태'],[58,'동피철골'],[64,'금강불괴'],[70,'반로환동'],[76,'화경'],[82,'현경'],[89,'생사경'],[100,'신체(神體)']];let nm='';for(const f of FM)if((k.L|0)>=f[0])nm=f[1];
+ document.getElementById('sv-k').textContent='지금 +'+(k.L|0)+' '+nm+' 성진 · 최고 +'+(k.best|0)+(k.reb?' · 환생 '+k.reb:'');document.getElementById('go-k').textContent='이어 하기'}
 if(p.length){document.getElementById('sv-s').textContent=p.join(' · ');if(s&&s.mode!=='start')document.getElementById('go-s').textContent='이어 하기'}
 }
 </script>
