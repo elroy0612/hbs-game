@@ -211,7 +211,7 @@ button{font:inherit;color:inherit}
 const $=s=>document.querySelector(s);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(/github.io$/.test(location.hostname))$('#back').hidden=false;
-const VER='12.07-1',K='#141622',RUN=600,MAXE=260;
+const VER='12.07-2',K='#141622',RUN=600,MAXE=260;
 
 /* ---------- 개발 도구 (자동 공격) : Lv 1~5 ---------- */
 const WP={
@@ -439,7 +439,7 @@ function update(dt){
   let sp=e.sp;
   if(e.k==='loop'){if(e.dash>0){e.dash-=dt;e.x+=e.dx*sp*3.2*dt;e.y+=e.dy*sp*3.2*dt}else if(e.t>2.6&&d<110){e.t=0;e.dash=.55;e.dx=dx/d;e.dy=dy/d}else{e.x+=dx/d*sp*.7*dt;e.y+=dy/d*sp*.7*dt}}
   else if(e.k==='spag'){if(e.dash>0){e.dash-=dt;e.x+=e.dx*sp*2.2*dt;e.y+=e.dy*sp*2.2*dt}else{if(e.t>4){e.t=0;e.dash=.8;e.dx=dx/d;e.dy=dy/d}e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt}}
-  else if(e.k==='warn'){const want=d>70?1:d<55?-.6:0;e.x+=dx/d*sp*want*dt;e.y+=dy/d*sp*want*dt;if(e.t>3&&d<150){e.t=0;g.eb.push({x:e.x,y:e.y,vx:dx/d*48,vy:dy/d*48,life:4,dmg:e.dmg,c:'#ffcd38'})}}
+  else if(e.k==='warn'){const want=d>70?1:d<55?-.6:0;e.x+=dx/d*sp*want*dt;e.y+=dy/d*sp*want*dt;if(e.t>3&&d<150){e.t=0;g.eb.push({x:e.x,y:e.y,vx:dx/d*48,vy:dy/d*48,life:4,dmg:e.dmg,c:'#ff5a5a'})}}
   else{e.x+=dx/d*sp*dt;e.y+=dy/d*sp*dt}
   if(e.k==='legacy'&&e.t>5){e.t=0;for(let i=0;i<3;i++){const a=i/3*Math.PI*2;spawnE('bug',e.x+Math.cos(a)*16,e.y+Math.sin(a)*16)}}
   if(e.k==='err'){e.ab-=dt;if(e.ab<=0){const half=e.hp<e.max*.5;e.ab=half?2.4:3;const n=half?18:12,o=Math.random();for(let i=0;i<n;i++){const a=(i+o)/n*Math.PI*2;g.eb.push({x:e.x,y:e.y,vx:Math.cos(a)*42,vy:Math.sin(a)*42,life:5,dmg:e.dmg*.5,c:'#ff5a5a'})}}
